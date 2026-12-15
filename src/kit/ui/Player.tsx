@@ -80,7 +80,8 @@ export function Player(props: { app: AppDef; chapter: string }) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let flashTimer: ReturnType<typeof setTimeout> | undefined;
   let bound: TypingEngine | null = null;
-  let carry = { raw: '', consumed: 0, consumedText: '' };
+  /** Input state handed from a finished typing card to the next one; null when there is none. */
+  let carry: { raw: string; consumed: number; consumedText: string } | null = null;
   let locked = false;
   let noteN = 0;
 
@@ -97,8 +98,9 @@ export function Player(props: { app: AppDef; chapter: string }) {
     if (e && e !== bound) {
       bound = e;
       locked = false;
-      const ev = e.resume(carry);
-      carry = { raw: '', consumed: 0, consumedText: '' };
+      // No handoff: text still in the input belongs to an earlier card, never to this one.
+      const ev = e.resume(carry ?? TypingEngine.leftover(input()?.value ?? ''));
+      carry = null;
       rebaseIfIdle(e);
       handle(e, ev);
     }
@@ -205,13 +207,13 @@ export function Player(props: { app: AppDef; chapter: string }) {
       blurAnswerInput();
       const el = input();
       if (el) el.value = '';
-      carry = { raw: '', consumed: 0, consumedText: '' };
+      carry = null;
     }
     setTick((n) => n + 1);
     flush();
     // Typing cards resume from the carried input; others drop it.
     if (!bind()) {
-      carry = { raw: '', consumed: 0, consumedText: '' };
+      carry = null;
       const el = input();
       if (el && !composing) el.value = '';
       if (!fromTap) blurAnswerInput();
@@ -234,6 +236,8 @@ export function Player(props: { app: AppDef; chapter: string }) {
         if (composing) return;
         const e = bind();
         if (e) rebaseIfIdle(e);
+        // No typing card on screen: drop the syllable that was composing when it was accepted.
+        else el.value = '';
         if (submitAfterComposition) {
           submitAfterComposition = false;
           submit();

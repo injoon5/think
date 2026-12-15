@@ -123,6 +123,15 @@ export class TypingEngine {
     return { raw: this.raw, consumed: this.consumed, consumedText: this.consumedText };
   }
 
+  /**
+   * Input state for an engine that starts with no handoff: whatever the input still
+   * holds is left over from an earlier card (e.g. a syllable that was mid-composition
+   * when the input could not be cleared), so all of it counts as consumed.
+   */
+  static leftover(value: string): { raw: string; consumed: number; consumedText: string } {
+    return { raw: value, consumed: value.length, consumedText: value };
+  }
+
   /** Continue from a previous engine's input state, then evaluate what is already typed. */
   resume(h: { raw: string; consumed: number; consumedText: string }): TypingEvent {
     this.raw = h.raw;

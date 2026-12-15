@@ -114,6 +114,16 @@ describe('TypingEngine (sequence)', () => {
     expect(next.snapshot().attempt).toBe('ㅈ');
     expect(next.input('미국중국')).toMatchObject({ type: 'correct', id: 'b' });
   });
+
+  it('ignores text left in the input by an earlier card when there is no handoff', () => {
+    // A typing card ended mid-composition, then a multiple-choice card came between.
+    const next = new TypingEngine([{ id: 'b', answer: '중국' }], 'sequence', vocab);
+    expect(next.resume(TypingEngine.leftover('미국석탄'))).toEqual({ type: 'idle' });
+    expect(next.snapshot().attempt).toBe('');
+    next.input('미국석탄ㅈ');
+    expect(next.snapshot().attempt).toBe('ㅈ');
+    expect(next.input('미국석탄중국')).toMatchObject({ type: 'correct', id: 'b', done: true });
+  });
 });
 
 describe('TypingEngine (any order)', () => {
