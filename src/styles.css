@@ -8,15 +8,15 @@
 :root {
   color-scheme: light dark;
 
-  --bg: oklch(0.995 0.001 95);
+  --bg: oklch(0.995 0 0);
   --surface: oklch(1 0 0);
-  --surface-2: oklch(0.97 0.003 95);
-  --surface-3: oklch(0.925 0.004 95);
-  --text: oklch(0.21 0.008 270);
-  --muted: oklch(0.52 0.01 270);
-  --faint: oklch(0.7 0.008 270);
-  --line: oklch(0.91 0.004 270);
-  --line-strong: oklch(0.84 0.005 270);
+  --surface-2: oklch(0.97 0 0);
+  --surface-3: oklch(0.925 0 0);
+  --text: oklch(0.21 0 0);
+  --muted: oklch(0.52 0 0);
+  --faint: oklch(0.7 0 0);
+  --line: oklch(0.91 0 0);
+  --line-strong: oklch(0.84 0 0);
   --wrong: oklch(0.6 0.2 25);
   --wrong-soft: oklch(0.95 0.035 25);
   --shadow-card: 0 1px 2px oklch(0 0 0 / 0.05), 0 10px 30px -14px oklch(0 0 0 / 0.22);
@@ -42,7 +42,7 @@
   --slice-5: oklch(0.78 0.12 300);
   --slice-6: oklch(0.82 0.1 185);
   --slice-7: oklch(0.8 0.11 20);
-  --slice-other: oklch(0.93 0.004 270);
+  --slice-other: oklch(0.93 0 0);
 
   /* Motion (emilkowalski/skills): strong ease-out for UI, drawer curve for sheets. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -58,15 +58,15 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: oklch(0.17 0.006 250);
-    --surface: oklch(0.2 0.007 250);
-    --surface-2: oklch(0.25 0.005 270);
-    --surface-3: oklch(0.3 0.006 270);
-    --text: oklch(0.965 0.002 270);
-    --muted: oklch(0.72 0.008 270);
-    --faint: oklch(0.52 0.008 270);
-    --line: oklch(0.3 0.006 270);
-    --line-strong: oklch(0.4 0.006 270);
+    --bg: oklch(0.17 0 0);
+    --surface: oklch(0.2 0 0);
+    --surface-2: oklch(0.25 0 0);
+    --surface-3: oklch(0.3 0 0);
+    --text: oklch(0.965 0 0);
+    --muted: oklch(0.72 0 0);
+    --faint: oklch(0.52 0 0);
+    --line: oklch(0.3 0 0);
+    --line-strong: oklch(0.4 0 0);
     --wrong: oklch(0.7 0.18 25);
     --wrong-soft: oklch(0.32 0.07 25);
     --shadow-card: 0 1px 0 oklch(1 0 0 / 0.04) inset, 0 10px 30px -14px oklch(0 0 0 / 0.6);
@@ -90,7 +90,7 @@
     --slice-5: oklch(0.65 0.13 300);
     --slice-6: oklch(0.68 0.1 185);
     --slice-7: oklch(0.66 0.13 22);
-    --slice-other: oklch(0.32 0.006 250);
+    --slice-other: oklch(0.32 0 0);
   }
 }
 
@@ -518,11 +518,16 @@ a,
     box-shadow: var(--shadow-card);
   }
   .panel.pressable {
-    transition:
-      transform 160ms var(--ease-out),
-      background-color 160ms ease;
+    transition: background-color 160ms ease;
   }
-  .panel.pressable:active {
+  /*
+   * Squircle panels (ref={smooth(r)}) draw their border and shadow in the parent,
+   * so the press scale goes on that parent: wrap them in .press-wrap.
+   */
+  .press-wrap {
+    transition: transform 160ms var(--ease-out);
+  }
+  .press-wrap:has(> .pressable:active) {
     transform: scale(0.98);
   }
   @media (hover: hover) and (pointer: fine) {
@@ -553,12 +558,13 @@ a,
     border-radius: 999px;
     background: var(--surface-3);
   }
+  /* Fill amount is --p (0–1). It slides in with a transform, not a width change. */
   .progress > div {
-    position: relative;
     height: 100%;
     border-radius: 999px;
     background: var(--accent);
-    transition: width 480ms var(--ease-out);
+    transform: translateX(calc((var(--p, 0) - 1) * 100%));
+    transition: transform 480ms var(--ease-out);
   }
 
   /* ------------------------------------------------------------------------ */

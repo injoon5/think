@@ -21,7 +21,7 @@ export default defineApp({
       cards: [
         card.rank({
           prompt: '석탄 수입량',
-          source: '2023년 · EI',
+          source: 'EI, 2023년',
           chart: donut('수입량', [['중국', 28.7], ['인도', 15.1], ['일본', 12.4], ['대한민국', 9.0], ['기타', 34.8]]),
         }),
         card.mcq({

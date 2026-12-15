@@ -16,7 +16,7 @@ export default function PlayPage() {
   const title = () => {
     const a = app();
     const ch = a?.chapters.find((c) => c.id === params.chapter);
-    return `${ch?.title ?? '전체'} · ${a?.title ?? ''}`;
+    return `${ch?.title ?? '전체'} - ${a?.title ?? ''}`;
   };
   return (
     <Show when={valid()} fallback={<NotFound />}>

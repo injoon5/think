@@ -38,7 +38,7 @@ export default defineApp({
       id: 'coal', // URL segment, unique in the app
       title: '석탄',
       cards: [
-        card.rank({ prompt: '석탄 생산량', source: '2023년 · EI', chart: donut('생산량', [['중국', 51.9], ['인도', 9.3], ['기타', 38.8]]) }),
+        card.rank({ prompt: '석탄 생산량', source: 'EI, 2023년', chart: donut('생산량', [['중국', 51.9], ['인도', 9.3], ['기타', 38.8]]) }),
       ],
     }),
   ],
@@ -51,7 +51,7 @@ Card builders (`card.*`, ids are assigned as `<chapter>-<n>` unless given):
 | ------------ | -------------------------------------------------- | -------------------------------------------------------------- |
 | `card.rank`  | types the top N slices of a donut                  | `chart` (donut), `top` (default 3). Order follows the setting. |
 | `card.chart` | types chart labels into blanks                     | `chart`, `blanks` (series/slice keys; default all), `fill`     |
-| `card.mcq`   | picks one option (keys 1–9 work)                   | `options`, `answer` (index or option text), optional `chart`   |
+| `card.mcq`   | picks one option (keys 1-9 work)                   | `options`, `answer` (index or option text), optional `chart`   |
 | `card.type`  | types one answer                                   | `answer`, optional `chart`                                     |
 | `card.cloze` | fills `[[answer]]` or `[[answer\|alias]]` blanks   | `text`                                                         |
 | `card.flash` | flips a card and grades themself                   | `back`, `detail`                                               |
@@ -88,6 +88,17 @@ Specs are plain data (`src/kit/types.ts`):
 
 Keep charts the shape of the source figure (same chart type, order and
 labels), drawn in the app's colors.
+
+### Writing Korean copy
+
+Prompts, hints, labels and feedback follow these rules:
+
+- Instructions are imperative 해요체: `빈칸을 채우세요`, `탭해서 입력하세요`.
+- One name per thing: a card is 카드, a set of cards is 챕터, revealing an answer is 정답 보기.
+- Say what happened or what to do next, not how it feels: `처음에 맞힌 카드 3 / 4`, not `잘했어요!`.
+- No middot (`·`) or en dash as separators. Use a comma (`EI, 2023년`) and a hyphen for ranges (`2000-2021년`). A middot inside a term (`태양광·태양열`) stays.
+- Straight quotes (`'일본'`), and particles that fit the word: `josa(word, '이', '가')` from the kit.
+- Quiz prompts may be questions. Titles and labels are not rhetorical questions.
 
 ### Before you finish
 

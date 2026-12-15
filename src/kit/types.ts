@@ -105,7 +105,7 @@ interface CardBase {
   prompt: string;
   /** Smaller line under the prompt. */
   hint?: string;
-  /** Source caption under the visual, e.g. "2023년 · EI". */
+  /** Source caption under the visual, e.g. "EI, 2023년". */
   source?: string;
 }
 

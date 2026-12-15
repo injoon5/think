@@ -25,7 +25,7 @@ export default function Preview() {
     <Show when={app()} fallback={<NotFound />}>
       {(a) => (
         <main data-accent={a().accent} class="mx-auto max-w-[1280px] px-4 py-6">
-          <Title>{`미리보기 · ${a().title}`}</Title>
+          <Title>{`미리보기 - ${a().title}`}</Title>
           <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
             <h1 class="text-[24px] font-bold">
               {a().title} <span class="text-muted">미리보기</span>

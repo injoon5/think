@@ -117,3 +117,17 @@ export function leakedJamo(expected: string, actual: string): string | null {
   if (pair && pair[0] === JONG[e.jong]) return pair[1];
   return null;
 }
+
+/**
+ * Korean particle that fits `word`: `josa('일본', '이', '가')` → '이'.
+ * Picks by whether the last syllable has a final consonant; a word that doesn't
+ * end in Hangul gets both forms, e.g. '이(가)'.
+ */
+export function josa(word: string, withFinal: string, withoutFinal: string): string {
+  const code = word.trim().codePointAt(word.trim().length - 1) ?? 0;
+  if (code < 0xac00 || code > 0xd7a3) return `${withFinal}(${withoutFinal})`;
+  const final = (code - 0xac00) % 28;
+  // 으로/로: a final ㄹ (8) takes 로.
+  if (withFinal === '으로' && final === 8) return withoutFinal;
+  return final ? withFinal : withoutFinal;
+}

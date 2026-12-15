@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Vocab, leakedJamo, normalize, acceptedForms } from './answers';
+import { Vocab, josa, leakedJamo, normalize, acceptedForms } from './answers';
 import { Session, mulberry32 } from './session';
 import { TypingEngine, type TypingEvent } from './typing';
 
@@ -149,5 +149,16 @@ describe('Session', () => {
     expect(seen.length).toBe(4);
     expect(seen.at(-1)).toBe(seen[0]);
     expect(s.result()).toMatchObject({ perfect: 2, total: 3, missed: [seen[0]] });
+  });
+});
+
+describe('josa', () => {
+  it('picks the particle from the last syllable', () => {
+    expect(josa('일본', '이', '가')).toBe('이');
+    expect(josa('인도', '이', '가')).toBe('가');
+    expect(josa('석탄', '을', '를')).toBe('을');
+    expect(josa('석유', '을', '를')).toBe('를');
+    expect(josa('서울', '으로', '로')).toBe('로');
+    expect(josa('LNG', '이', '가')).toBe('이(가)');
   });
 });

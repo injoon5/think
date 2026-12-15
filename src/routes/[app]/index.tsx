@@ -7,6 +7,7 @@ import { ALL, prepareRun } from '../../kit/run';
 import { StudyContext } from '../../kit/store';
 import { IconBack, IconPlay } from '../../kit/ui/icons';
 import { Segmented } from '../../kit/ui/Segmented';
+import { smooth } from '../../kit/ui/smooth';
 import type { AppDef, ChapterDef } from '../../kit';
 import NotFound from '../[...404]';
 
@@ -34,7 +35,7 @@ function AppView(props: { app: AppDef }) {
 
   return (
     <main data-accent={props.app.accent} class="mx-auto min-h-dvh max-w-[680px] px-4 pt-[calc(var(--safe-t)+12px)] pb-16">
-      <Title>{`${props.app.title} · think`}</Title>
+      <Title>{`${props.app.title} - think`}</Title>
       <a href="/" class="press -ml-1 inline-flex h-10 items-center gap-1 rounded-full pr-3 pl-2 text-[15px] font-semibold text-muted hover:text-text">
         <IconBack size={20} /> 목록
       </a>
@@ -44,7 +45,7 @@ function AppView(props: { app: AppDef }) {
           <Show when={props.app.subject}>
             <p class="text-[13px] font-semibold text-accent-text">{props.app.subject}</p>
           </Show>
-          <h1 class="mt-0.5 text-[30px] leading-tight font-bold tracking-[-0.02em]">{props.app.title}</h1>
+          <h1 class="mt-0.5 text-[30px] leading-tight font-bold text-balance">{props.app.title}</h1>
           <Show when={props.app.description}>
             <p class="mt-1.5 text-[15px] text-muted text-pretty">{props.app.description}</p>
           </Show>
@@ -65,7 +66,7 @@ function AppView(props: { app: AppDef }) {
             </div>
           </Show>
           <button type="button" class="btn btn-primary mt-6 w-full" onClick={() => start(ALL)}>
-            <IconPlay size={18} /> 전체 풀기 <span class="font-medium opacity-80 tnum">· {total()}장</span>
+            <IconPlay size={18} /> 카드 {total()}장 모두 풀기
           </button>
         </div>
       </section>
@@ -87,13 +88,14 @@ function ChapterRow(props: { app: AppDef; chapter: ChapterDef; index: number; on
     return c && 'chart' in c ? c.chart : undefined;
   };
   return (
-    <li class="enter-up" style={{ 'animation-delay': `${60 + props.index * 35}ms` }}>
+    <li class="press-wrap enter-up" style={{ 'animation-delay': `${60 + props.index * 35}ms` }}>
       <button
         type="button"
+        ref={smooth(22)}
         class="panel pressable flex w-full items-center gap-4 p-3 pr-5 text-left"
         onClick={() => props.onStart()}
       >
-        <div class="grid size-16 shrink-0 place-items-center overflow-hidden rounded-[18px] bg-accent-soft">
+        <div ref={smooth(18)} class="grid size-16 shrink-0 place-items-center overflow-hidden rounded-[18px] bg-accent-soft">
           <Show when={preview()} fallback={<span class="text-[20px] font-bold text-accent-text tnum">{props.index + 1}</span>}>
             {(spec) => (
               <div class="w-[60px]">
@@ -104,19 +106,14 @@ function ChapterRow(props: { app: AppDef; chapter: ChapterDef; index: number; on
         </div>
         <div class="min-w-0 flex-1">
           <p class="truncate text-[17px] font-bold">{props.chapter.title}</p>
-          <p class="mt-0.5 truncate text-[13.5px] text-muted">
-            {props.chapter.description ? `${props.chapter.description} · ` : ''}
-            {props.chapter.cards.length}장
-          </p>
+          <p class="mt-0.5 truncate text-[13.5px] text-muted">{props.chapter.description ?? `카드 ${props.chapter.cards.length}장`}</p>
         </div>
-        <Show when={p()} fallback={<span class="text-[13px] font-semibold text-faint">시작</span>}>
-          {(prog) => (
-            <div class="flex flex-col items-end">
-              <span class="text-[17px] font-bold tnum">{Math.round(prog().best * 100)}%</span>
-              <span class="text-[11.5px] text-faint">최고</span>
-            </div>
-          )}
-        </Show>
+        <div class="flex shrink-0 flex-col items-end">
+          <Show when={p()} fallback={<span class="text-[14px] font-semibold text-muted">시작</span>}>
+            {(prog) => <span class="text-[17px] font-bold tnum">{Math.round(prog().best * 100)}%</span>}
+          </Show>
+          <span class="text-[12px] text-faint tnum">{p() ? '최고 점수' : `${props.chapter.cards.length}장`}</span>
+        </div>
       </button>
     </li>
   );

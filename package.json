@@ -31,6 +31,8 @@
     "wrangler": "^4.173.1"
   },
   "dependencies": {
+    "@lisse/core": "^0.7.3",
+    "@scritto/core": "^0.1.0",
     "@solidjs/meta": "^2.0.0",
     "@solidjs/router": "^2.0.0",
     "@solidjs/web": "^2.0.0",

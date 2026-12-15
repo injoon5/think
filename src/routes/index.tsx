@@ -4,14 +4,15 @@ import { apps } from '../apps/registry';
 import { Chart } from '../kit/charts/Chart';
 import { StudyContext } from '../kit/store';
 import type { AppDef } from '../kit';
+import { smooth } from '../kit/ui/smooth';
 
 export default function Home() {
   return (
     <main class="mx-auto min-h-dvh max-w-[1120px] px-4 pt-[calc(var(--safe-t)+28px)] pb-16 sm:px-6">
       <Title>think</Title>
       <header class="enter-up mb-7 px-2">
-        <h1 class="text-[34px] leading-none font-bold tracking-[-0.03em]">think</h1>
-        <p class="mt-2 text-[15px] text-muted">작은 암기 도구 모음</p>
+        <h1 class="text-[34px] leading-none font-bold">think</h1>
+        <p class="mt-2 text-[15px] text-muted">카드로 외우는 미니 앱 모음</p>
       </header>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <For each={apps}>{(app, i) => <AppTile app={app} delay={i() * 50} />}</For>
@@ -31,14 +32,15 @@ function AppTile(props: { app: AppDef; delay: number }) {
     return props.app.chapters.filter((c) => (p[c.id]?.best ?? 0) >= 0.8).length;
   };
   return (
+    <div class="press-wrap enter-up" style={{ 'animation-delay': `${props.delay}ms` }}>
     <a
       href={`/${props.app.slug}`}
       data-accent={props.app.accent}
-      class="panel pressable enter-up flex min-h-48 flex-col rounded-[24px] p-5 outline-offset-4"
-      style={{ 'animation-delay': `${props.delay}ms` }}
+      ref={smooth(26)}
+      class="panel pressable flex h-full min-h-48 flex-col rounded-[24px] p-5 outline-offset-4"
     >
       <div class="flex items-center gap-4">
-        <div class="grid size-16 shrink-0 place-items-center rounded-[18px] bg-accent-soft">
+        <div ref={smooth(18)} class="grid size-16 shrink-0 place-items-center rounded-[18px] bg-accent-soft">
           <Show when={props.app.preview} fallback={<span class="text-[24px] font-bold text-accent-text">{props.app.title[0]}</span>}>
             {(spec) => (
               <div class="w-[60px]">
@@ -51,7 +53,7 @@ function AppTile(props: { app: AppDef; delay: number }) {
           <Show when={props.app.subject}>
             <p class="text-[13px] font-semibold text-accent-text">{props.app.subject}</p>
           </Show>
-          <h2 class="truncate text-[22px] leading-tight font-bold tracking-[-0.015em]">{props.app.title}</h2>
+          <h2 class="truncate text-[22px] leading-tight font-bold">{props.app.title}</h2>
         </div>
       </div>
       <Show when={props.app.description}>
@@ -60,16 +62,17 @@ function AppTile(props: { app: AppDef; delay: number }) {
       <div class="mt-auto pt-5">
         <div class="flex items-center justify-between text-[13px] font-medium text-muted tnum">
           <span>
-            {props.app.chapters.length}개 챕터 · {cards()}장
+            챕터 {props.app.chapters.length}개, 카드 {cards()}장
           </span>
           <span>
-            {done()} / {props.app.chapters.length}
+            {done()} / {props.app.chapters.length} 완료
           </span>
         </div>
         <div class="progress mt-2 h-2!">
-          <div style={{ width: `${(done() / Math.max(props.app.chapters.length, 1)) * 100}%` }} />
+          <div style={{ '--p': String(done() / Math.max(props.app.chapters.length, 1)) }} />
         </div>
       </div>
     </a>
+    </div>
   );
 }

@@ -13,9 +13,9 @@ export default function Document(props: ParentProps) {
           content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
         />
         <title>think</title>
-        <meta name="description" content="작은 암기 도구 모음" />
-        <meta name="theme-color" content="#fefdfd" media="(prefers-color-scheme: light)" />
-        <meta name="theme-color" content="#0d1012" media="(prefers-color-scheme: dark)" />
+        <meta name="description" content="카드로 외우는 미니 앱 모음" />
+        <meta name="theme-color" content="#fdfdfd" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#0f0f0f" media="(prefers-color-scheme: dark)" />
         <meta name="color-scheme" content="light dark" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />

@@ -10,13 +10,14 @@
 import { useNavigate } from '@solidjs/router';
 import { Show, createMemo, createSignal, flush, onSettled, useContext } from 'solid-js';
 import { Dynamic } from '@solidjs/web';
-import { Vocab } from '../answers';
+import { Vocab, josa } from '../answers';
 import { cardAnswers, cardView, typingPlan } from '../cards';
 import { ALL, type Run, buildRun, chapterCards, syncKeyboard, takeRun } from '../run';
 import { StudyContext } from '../store';
 import { TypingEngine, type TypingEvent } from '../typing';
 import type { AppDef, CardDef } from '../types';
 import { IconArrowUp, IconClose } from './icons';
+import { Roll } from './Roll';
 import { answerInput, blurAnswerInput, focusAnswerInput } from './keyboard';
 import { TypingContext, keepFocus } from './Slot';
 import { Summary } from './Summary';
@@ -130,7 +131,7 @@ export function Player(props: { app: AppDef; chapter: string }) {
             ? '순서가 달라요'
             : info.reason === 'dup'
               ? '이미 입력했어요'
-              : `‘${info.text.trim()}’ 아니에요`;
+              : `'${info.text.trim()}'${josa(info.text, '이', '가')} 아니에요`;
         setNote({ text, tone: 'wrong', n: ++noteN });
         flashWrong(info.id);
         rebaseIfIdle(e);
@@ -174,7 +175,7 @@ export function Player(props: { app: AppDef; chapter: string }) {
     const id = e.reveal();
     if (id) {
       const s = e.snapshot().slots[id];
-      setNote({ text: `정답은 ‘${s.answer}’ · 따라 입력하세요`, tone: 'info', n: ++noteN });
+      setNote({ text: `정답은 '${s.answer}'. 그대로 입력하세요`, tone: 'info', n: ++noteN });
     }
     bump();
     focusAnswerInput();
@@ -330,10 +331,10 @@ export function Player(props: { app: AppDef; chapter: string }) {
             <IconClose size={22} />
           </button>
           <div class="progress flex-1" role="progressbar" aria-valuemin="0" aria-valuemax={progress().len} aria-valuenow={progress().pos}>
-            <div style={{ width: `${progress().len ? Math.max(6, (progress().pos / progress().len) * 100) : 0}%` }} />
+            <div style={{ '--p': String(progress().len ? Math.max(0.06, progress().pos / progress().len) : 0) }} />
           </div>
           <span class="min-w-12 text-right text-[15px] font-bold text-muted tnum">
-            {Math.min(progress().pos + 1, progress().len)} / {progress().len}
+            <Roll value={Math.min(progress().pos + 1, progress().len)} trend={1} /> / {progress().len}
           </span>
         </div>
 
@@ -370,7 +371,7 @@ export function Player(props: { app: AppDef; chapter: string }) {
           {/* Answer dock: only for typing cards */}
           <Show when={tsnap()}>
             {(snap) => (
-              <div class="shrink-0 border-t-2 border-line px-4 pt-2.5 pb-[max(12px,var(--safe-b))]">
+              <div class="shrink-0 border-t border-line px-4 pt-2.5 pb-[max(12px,var(--safe-b))]">
                 <div class="mb-2 flex min-h-6 items-center justify-between gap-3 px-1">
                   <Show when={note()} fallback={<span class="text-[14px] font-semibold text-faint tnum">{dockStatus(snap())}</span>}>
                     {(n) => (
@@ -387,7 +388,7 @@ export function Player(props: { app: AppDef; chapter: string }) {
                     onMouseDown={keepFocus}
                     onClick={reveal}
                   >
-                    모르겠어요
+                    정답 보기
                   </button>
                 </div>
                 <div
@@ -402,8 +403,8 @@ export function Player(props: { app: AppDef; chapter: string }) {
                     onClick={() => focusAnswerInput()}
                     aria-label="정답 입력"
                   >
-                    <Show when={!snap().done} fallback={<span class="font-bold text-accent-text">잘했어요!</span>}>
-                      <Show when={focused()} fallback={<span class="font-semibold text-faint">탭해서 입력하기</span>}>
+                    <Show when={!snap().done} fallback={<span class="font-bold text-accent-text">맞혔어요</span>}>
+                      <Show when={focused()} fallback={<span class="font-semibold text-faint">탭해서 입력하세요</span>}>
                         <span class="truncate font-bold">{snap().attempt}</span>
                         <span class="caret-dock" />
                         <Show when={!snap().attempt}>
@@ -437,7 +438,7 @@ const KIND_TAG: Record<CardDef['kind'], string> = {
   mcq: '객관식',
   type: '주관식',
   cloze: '빈칸 채우기',
-  flash: '카드',
+  flash: '뒤집기 카드',
 };
 
 /** Small colored label above the prompt, like a lesson step name. */
@@ -452,7 +453,7 @@ function CardTag(props: { card: CardDef; retry: boolean }) {
       >
         <span class="size-2 rounded-full bg-white/90" />
       </span>
-      <span class={['text-[14px] font-bold tracking-[0.02em]', props.retry ? 'text-[var(--c-coral)]' : 'text-accent-text']}>{label()}</span>
+      <span class={['text-[14px] font-bold', props.retry ? 'text-[var(--c-coral)]' : 'text-accent-text']}>{label()}</span>
     </div>
   );
 }

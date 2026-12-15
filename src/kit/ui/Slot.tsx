@@ -36,7 +36,7 @@ export function Slot(props: { id: string; class?: string; fallback?: string }) {
       {(s) => (
         <span
           class={['slot', props.class]}
-          data-slot={props.id}
+          data-blank={props.id}
           data-state={state()}
           data-just={t?.snap()?.lastFilled === props.id ? '' : undefined}
           data-wrong={t?.wrongFlash() === props.id ? '' : undefined}

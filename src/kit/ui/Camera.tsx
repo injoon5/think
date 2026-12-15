@@ -42,7 +42,7 @@ export function Camera(props: { focus?: string | null; source?: string; children
 
   const aim = (focus: string | null) => {
     const frame = stage.firstElementChild as HTMLElement | null;
-    const target = focus ? stage.querySelector<HTMLElement>(`[data-slot="${CSS.escape(focus)}"]`) : null;
+    const target = focus ? stage.querySelector<HTMLElement>(`[data-blank="${CSS.escape(focus)}"]`) : null;
     if (!frame || !target) {
       stage.style.transform = '';
       return;

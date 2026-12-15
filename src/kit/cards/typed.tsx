@@ -14,7 +14,7 @@ export function CardHeader(props: { prompt: string; hint?: string; tag?: JSX.Ele
       <Show when={props.tag}>
         <div class="mb-1">{props.tag}</div>
       </Show>
-      <h2 class="text-[clamp(21px,6vw,26px)] leading-tight font-bold tracking-[-0.01em] text-balance">{props.prompt}</h2>
+      <h2 class="text-[clamp(21px,6vw,26px)] leading-tight font-bold text-balance">{props.prompt}</h2>
       <Show when={props.hint}>
         <p class="mt-1 text-[15px] font-medium text-muted">{props.hint}</p>
       </Show>
