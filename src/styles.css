@@ -211,7 +211,6 @@ h3,
 .btn,
 .option,
 .slot,
-.field,
 .chart-overlay,
 svg text {
   font-variation-settings: 'ROND' 80;
@@ -242,6 +241,15 @@ a,
 
 .tnum {
   font-variant-numeric: tabular-nums;
+}
+
+/* While the phone keyboard is up, the chart needs every row: drop the card tag. */
+html[data-keyboard] .kb-hide {
+  display: none;
+}
+/* Clear the home indicator, except when the keyboard already covers it. */
+html:not([data-keyboard]) .safe-bottom {
+  padding-bottom: var(--safe-b);
 }
 
 /* Pressable: small controls scale to 0.96 on press; disabled ones stay put. */
@@ -536,20 +544,6 @@ a,
     }
   }
 
-  /* Answer field in the dock. */
-  .field {
-    background: var(--surface-2);
-    border: 2px solid var(--line);
-    border-radius: 16px;
-    transition:
-      border-color 160ms ease,
-      background-color 160ms ease;
-  }
-  .field[data-focused] {
-    background: var(--surface);
-    border-color: var(--accent-line);
-  }
-
   /* Progress bar: flat fill, no highlight. */
   .progress {
     position: relative;
@@ -586,11 +580,6 @@ a,
     position: relative;
     transform-origin: 0 0;
     transition: transform 420ms var(--ease-drawer);
-  }
-  .camera-toggle {
-    color: var(--muted);
-    background: var(--surface-2);
-    transition: opacity 160ms ease;
   }
   @media (prefers-reduced-motion: reduce) {
     .camera-stage {

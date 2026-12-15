@@ -1,14 +1,14 @@
 /**
- * Camera: shows the whole chart. The 확대 button zooms in on the active blank
- * and follows it from blank to blank (and card to card) until turned off.
- * When a card is done (focus = null) it shows the whole chart again.
+ * Camera: while the phone keyboard is up it zooms in on the active blank and
+ * follows it from blank to blank, so the chart stays readable in the space left.
+ * Otherwise, and when a card is done (focus = null), it shows the whole chart.
  *
  * The chart keeps its normal layout; the camera only sets a transform on the
  * stage, so labels, slots and leader lines all scale together.
  */
-import { Show, createEffect, createSignal, onSettled } from 'solid-js';
+import { createEffect, createSignal, onSettled } from 'solid-js';
 import type { JSX } from '@solidjs/web';
-import { keepFocus } from './Slot';
+import { keyboardOpen } from './keyboard';
 
 /** Zoom range. The camera fills the free height first, within these bounds. */
 const MIN_ZOOM = 1.2;
@@ -22,10 +22,8 @@ const LEAN = 0.3;
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-/** Zoom is a choice that carries across cards for the whole visit. */
-const [zoomPref, setZoomPref] = createSignal(false);
 
-export function Camera(props: { focus?: string | null; source?: string; children: JSX.Element }) {
+export function Camera(props: { focus?: string | null; children: JSX.Element }) {
   let box!: HTMLDivElement;
   let stage!: HTMLDivElement;
   let raf = 0;
@@ -76,7 +74,7 @@ export function Camera(props: { focus?: string | null; source?: string; children
   createEffect(
     () => {
       size();
-      return zoomPref() ? (props.focus ?? null) : null;
+      return keyboardOpen() ? (props.focus ?? null) : null;
     },
     (focus) => {
       cancelAnimationFrame(raf);
@@ -84,48 +82,11 @@ export function Camera(props: { focus?: string | null; source?: string; children
     },
   );
 
-  const zoomIn = () => !zoomPref();
   return (
-    <>
-      <div ref={box} class="camera fit-box relative min-h-0 flex-1 overflow-hidden">
-        <div ref={stage} class="camera-stage px-4">
-          {props.children}
-        </div>
+    <div ref={box} class="camera fit-box relative min-h-0 flex-1 overflow-hidden">
+      <div ref={stage} class="camera-stage px-4">
+        {props.children}
       </div>
-      <div class="flex min-h-9 shrink-0 items-center justify-between gap-3 px-4">
-        <Show when={props.focus !== undefined} fallback={<span />}>
-          <button
-            type="button"
-            class="camera-toggle press flex h-8 items-center gap-1.5 rounded-full ps-2 pe-3 text-label font-bold disabled:opacity-0"
-            aria-pressed={zoomPref() ? 'true' : 'false'}
-            disabled={!props.focus}
-            onPointerDown={keepFocus}
-            onMouseDown={keepFocus}
-            onClick={() => setZoomPref((v) => !v)}
-          >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="3.33"
-              stroke-linecap="round"
-              aria-hidden="true"
-            >
-              <circle cx="10.5" cy="10.5" r="6.5" />
-              <path d="M15.5 15.5L20 20M7.5 10.5h6" />
-              <Show when={zoomIn()}>
-                <path d="M10.5 7.5v6" />
-              </Show>
-            </svg>
-            {zoomIn() ? '확대' : '전체 보기'}
-          </button>
-        </Show>
-        <Show when={props.source}>
-          <p class="min-w-0 text-end text-caption font-medium text-pretty text-muted">{props.source}</p>
-        </Show>
-      </div>
-    </>
+    </div>
   );
 }

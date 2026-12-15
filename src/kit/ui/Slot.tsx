@@ -10,6 +10,11 @@ export interface TypingView {
   /** Slot id currently flashing wrong (cleared after the shake). */
   wrongFlash: () => string | null;
   activate: (id: string) => void;
+  /** Feedback for the last attempt or reveal; shown in place of the card's hint. */
+  note: () => { text: string; tone: 'wrong' | 'info'; n: number } | null;
+  /** Show the answer of the active blank (정답 보기). */
+  reveal: () => void;
+  canReveal: () => boolean;
 }
 
 export const TypingContext = createContext<TypingView | null>(null);

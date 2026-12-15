@@ -56,7 +56,7 @@ Card builders (`card.*`, ids are assigned as `<chapter>-<n>` unless given):
 | `card.cloze` | fills `[[answer]]` or `[[answer\|alias]]` blanks   | `text`                                                         |
 | `card.flash` | flips a card and grades themself                   | `back`, `detail`                                               |
 
-Every card takes `prompt`, optional `hint` and `source` (shown under the chart).
+Every card takes `prompt`, optional `hint` and `source` (kept with the data; not shown on the card).
 
 ### Answers and aliases
 

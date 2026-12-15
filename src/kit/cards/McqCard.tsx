@@ -46,7 +46,7 @@ export function McqCardView(props: CardViewProps<McqCard>) {
       <CardHeader prompt={props.card.prompt} hint={props.card.hint} />
       <Show when={props.card.chart}>
         {(chart) => (
-          <Visual source={props.card.source} class="mb-3">
+          <Visual class="mb-3">
             <Chart spec={chart()} label={(_, text) => <span class="chart-label">{text}</span>} />
           </Visual>
         )}

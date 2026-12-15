@@ -6,9 +6,13 @@
  * in the app shell and never unmounts: a tap on "시작" focuses it, then every card
  * in the session reads from the same element and the keyboard stays open.
  */
-import { onSettled } from 'solid-js';
+import { createSignal, onSettled } from 'solid-js';
 
 let el: HTMLInputElement | undefined;
+
+/** True while a phone keyboard covers part of the screen. */
+const [keyboardOpen, setKeyboardOpen] = createSignal(false);
+export { keyboardOpen };
 
 export function answerInput(): HTMLInputElement | undefined {
   return el;
@@ -81,12 +85,23 @@ export function ViewportSync() {
   onSettled(() => {
     const vv = window.visualViewport;
     const root = document.documentElement;
+    // With interactive-widget=resizes-content, innerHeight shrinks with the keyboard
+    // too, so compare against the tallest viewport seen at this width instead.
+    let tallest = 0;
+    let width = 0;
     const update = () => {
       const h = vv ? vv.height : window.innerHeight;
       const top = vv ? vv.offsetTop : 0;
+      if (window.innerWidth !== width) {
+        width = window.innerWidth;
+        tallest = 0;
+      }
+      tallest = Math.max(tallest, h, window.innerHeight);
       root.style.setProperty('--vvh', `${Math.round(h)}px`);
       root.style.setProperty('--vv-top', `${Math.round(top)}px`);
-      root.toggleAttribute('data-keyboard', !!vv && window.innerHeight - vv.height > 120);
+      const open = tallest - h > 120;
+      root.toggleAttribute('data-keyboard', open);
+      setKeyboardOpen(open);
     };
     update();
     vv?.addEventListener('resize', update);

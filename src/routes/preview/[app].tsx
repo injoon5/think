@@ -82,7 +82,7 @@ function PreviewCard(props: { card: CardDef; settings: StudySettings; filled: bo
   return (
     <div class="flex h-[560px] flex-col overflow-hidden rounded-[28px] bg-bg pt-4 outline outline-line">
       <p class="px-5 pb-1 text-[11px] text-faint">{props.card.id}</p>
-      <TypingContext value={{ snap, wrongFlash: () => null, activate: () => {} }}>
+      <TypingContext value={{ snap, wrongFlash: () => null, activate: () => {}, note: () => null, reveal: () => {}, canReveal: () => false }}>
         <Dynamic component={cardView(props.card)} card={props.card} settings={props.settings} done={() => {}} prepareNext={() => {}} />
       </TypingContext>
     </div>

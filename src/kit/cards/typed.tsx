@@ -3,20 +3,46 @@ import { For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { parseCloze } from '../define';
 import { Chart } from '../charts/Chart';
-import { Slot, useTyping } from '../ui/Slot';
+import { Slot, keepFocus, useTyping } from '../ui/Slot';
 import { Camera } from '../ui/Camera';
 import type { ChartCard, ClozeCard, TypeCard } from '../types';
 import type { CardViewProps } from './index';
 
+/**
+ * Prompt and hint. On typing cards the hint line also carries the feedback for
+ * the last attempt (in place of the hint) and the 정답 보기 button.
+ */
 export function CardHeader(props: { prompt: string; hint?: string; tag?: JSX.Element }) {
+  const t = useTyping();
+  const typing = () => !!t?.snap();
   return (
     <header class="shrink-0 px-5 pb-2">
       <Show when={props.tag}>
         <div class="mb-1">{props.tag}</div>
       </Show>
       <h2 class="text-[clamp(21px,6vw,26px)] leading-tight font-bold text-balance">{props.prompt}</h2>
-      <Show when={props.hint}>
-        <p class="mt-1 text-body font-medium text-muted">{props.hint}</p>
+      <Show when={props.hint || typing()}>
+        <div class="mt-1 flex min-h-8 items-center justify-between gap-3">
+          <Show when={t?.note()} keyed fallback={<p class="min-w-0 text-body font-medium text-muted">{props.hint}</p>}>
+            {(n) => (
+              <p class={['swap-in min-w-0 text-body font-bold', n.tone === 'wrong' ? 'text-wrong' : 'text-accent-text']}>
+                {n.text}
+              </p>
+            )}
+          </Show>
+          <Show when={typing()}>
+            <button
+              type="button"
+              class="press -me-2 h-8 shrink-0 rounded-full px-2 text-label font-bold text-muted hover:text-text disabled:opacity-40"
+              disabled={!t?.canReveal()}
+              onPointerDown={keepFocus}
+              onMouseDown={keepFocus}
+              onClick={() => t?.reveal()}
+            >
+              정답 보기
+            </button>
+          </Show>
+        </div>
       </Show>
     </header>
   );
@@ -26,10 +52,10 @@ export function CardHeader(props: { prompt: string; hint?: string; tag?: JSX.Ele
  * Chart area: fills the height left above the keyboard. With `focus`, the
  * camera zooms in on that blank and follows it; without, the chart sits still.
  */
-export function Visual(props: { children: JSX.Element; source?: string; class?: string; focus?: string | null }) {
+export function Visual(props: { children: JSX.Element; class?: string; focus?: string | null }) {
   return (
     <div class={['flex min-h-0 flex-1 flex-col', props.class]}>
-      <Camera focus={props.focus} source={props.source}>
+      <Camera focus={props.focus}>
         {props.children}
       </Camera>
     </div>
@@ -50,7 +76,7 @@ export function ChartCardView(props: CardViewProps<ChartCard>) {
   return (
     <>
       <CardHeader prompt={props.card.prompt} hint={hint()} />
-      <Visual source={props.card.source} focus={t?.snap()?.done ? null : (t?.snap()?.active ?? null)}>
+      <Visual focus={t?.snap()?.done ? null : (t?.snap()?.active ?? null)}>
         <Chart
           spec={props.card.chart}
           blanks={props.card.blanks}
@@ -76,7 +102,7 @@ export function TypeCardView(props: CardViewProps<TypeCard>) {
       >
         {(chart) => (
           <>
-            <Visual source={props.card.source}>
+            <Visual>
               <Chart spec={chart()} />
             </Visual>
             <div class="grid shrink-0 place-items-center py-3">
@@ -98,9 +124,6 @@ export function ClozeCardView(props: CardViewProps<ClozeCard>) {
         <div class="overflow-y-auto px-2 py-4 text-[19px] leading-[2.4] font-medium">
           <For each={parts()}>{(p) => ('blank' in p ? <Slot id={p.blank} class="mx-0.5 align-baseline" /> : <span>{p.text}</span>)}</For>
         </div>
-        <Show when={props.card.source}>
-          <p class="mt-2 px-2 text-end text-caption text-muted">{props.card.source}</p>
-        </Show>
       </div>
     </>
   );

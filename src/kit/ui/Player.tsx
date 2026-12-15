@@ -16,7 +16,7 @@ import { ALL, type Run, buildRun, chapterCards, runScores, syncKeyboard, takeRun
 import { StudyContext } from '../store';
 import { TypingEngine, type TypingEvent } from '../typing';
 import type { AppDef, CardDef } from '../types';
-import { IconArrowUp, IconClose } from './icons';
+import { IconClose } from './icons';
 import { Roll } from './Roll';
 import { answerInput, blurAnswerInput, focusAnswerInput } from './keyboard';
 import { TypingContext, keepFocus } from './Slot';
@@ -39,7 +39,6 @@ export function Player(props: { app: AppDef; chapter: string }) {
   const [ttick, setTtick] = createSignal(0);
   const [note, setNote] = createSignal<Note | null>(null);
   const [wrongFlash, setWrongFlash] = createSignal<string | null>(null);
-  const [focused, setFocused] = createSignal(false);
   const [finishing, setFinishing] = createSignal(false);
 
   const vocab = createMemo(
@@ -250,8 +249,6 @@ export function Player(props: { app: AppDef; chapter: string }) {
       if (ev.isComposing || ev.keyCode === 229) submitAfterComposition = true;
       else submit();
     };
-    const onFocus = () => setFocused(true);
-    const onBlur = () => setFocused(false);
     // Desktop: typing anywhere goes to the answer; Esc leaves.
     const onWindowKey = (ev: KeyboardEvent) => {
       if (ev.key === 'Escape') return exit();
@@ -263,10 +260,7 @@ export function Player(props: { app: AppDef; chapter: string }) {
     el.addEventListener('compositionstart', onStart);
     el.addEventListener('compositionend', onEnd);
     el.addEventListener('keydown', onKeyDown);
-    el.addEventListener('focus', onFocus);
-    el.addEventListener('blur', onBlur);
     window.addEventListener('keydown', onWindowKey);
-    setFocused(document.activeElement === el);
 
     // Desktop (or a reload): focus right away. Phones only show the keyboard after a tap.
     if (engine()) {
@@ -281,8 +275,6 @@ export function Player(props: { app: AppDef; chapter: string }) {
       el.removeEventListener('compositionstart', onStart);
       el.removeEventListener('compositionend', onEnd);
       el.removeEventListener('keydown', onKeyDown);
-      el.removeEventListener('focus', onFocus);
-      el.removeEventListener('blur', onBlur);
       window.removeEventListener('keydown', onWindowKey);
       el.value = '';
       el.blur();
@@ -298,6 +290,12 @@ export function Player(props: { app: AppDef; chapter: string }) {
       clearTimer();
       handle(e, e.activate(id));
       focusAnswerInput();
+    },
+    note,
+    reveal,
+    canReveal: () => {
+      const s = tsnap();
+      return !!s && !s.done && !activeSlot()?.revealed;
     },
   };
 
@@ -319,11 +317,12 @@ export function Player(props: { app: AppDef; chapter: string }) {
     <div
       data-accent={props.app.accent}
       class="fixed inset-x-0 flex flex-col bg-bg"
-      style={{ top: 'var(--vv-top)', height: 'var(--vvh)', 'padding-top': 'var(--safe-t)' }}
+      // The status bar's inset has ~12px of empty space under the clock; the top bar sits in it.
+      style={{ top: 'var(--vv-top)', height: 'var(--vvh)', 'padding-top': 'max(0px, calc(var(--safe-t) - 12px))' }}
     >
       <div class="mx-auto flex min-h-0 w-full max-w-[600px] flex-1 flex-col">
         {/* Top bar */}
-        <div class="flex h-16 shrink-0 items-center gap-3 px-3">
+        <div class="flex h-10 shrink-0 items-center gap-3 px-3">
           <button
             type="button"
             class="press grid size-10 place-items-center rounded-full text-muted hover:bg-surface-2"
@@ -357,7 +356,7 @@ export function Player(props: { app: AppDef; chapter: string }) {
           <TypingContext value={typingView}>
             <Show when={entry()} keyed>
               {(e) => (
-                <div class="card-in flex min-h-0 flex-1 flex-col">
+                <div class="card-in safe-bottom flex min-h-0 flex-1 flex-col">
                   <CardTag card={e.card} retry={e.retry} />
                   <Dynamic
                     component={cardView(e.card)}
@@ -371,65 +370,6 @@ export function Player(props: { app: AppDef; chapter: string }) {
             </Show>
           </TypingContext>
 
-          {/* Answer dock: only for typing cards */}
-          <Show when={tsnap()}>
-            {(snap) => (
-              <div class="shrink-0 border-t border-line px-4 pt-2.5 pb-[max(12px,var(--safe-b))]">
-                <div class="mb-2 flex min-h-6 items-center justify-between gap-3 px-1">
-                  <Show when={note()} fallback={<span class="text-label font-semibold text-muted tnum">{dockStatus(snap())}</span>}>
-                    {(n) => (
-                      <span class={['swap-in truncate text-body font-bold', n().tone === 'wrong' ? 'text-wrong' : 'text-accent-text']}>
-                        {n().text}
-                      </span>
-                    )}
-                  </Show>
-                  <button
-                    type="button"
-                    class="press shrink-0 rounded-full px-2 py-1 text-label font-bold text-muted hover:text-text disabled:opacity-40"
-                    disabled={snap().done || !!activeSlot()?.revealed}
-                    onPointerDown={keepFocus}
-                    onMouseDown={keepFocus}
-                    onClick={reveal}
-                  >
-                    정답 보기
-                  </button>
-                </div>
-                <div
-                  class={['flex items-stretch gap-2', { shake: wrongFlash() === '__dock' }]}
-                  onPointerDown={keepFocus}
-                  onMouseDown={keepFocus}
-                >
-                  <button
-                    type="button"
-                    class="field flex h-[52px] min-w-0 flex-1 items-center px-4 text-start text-title"
-                    data-focused={focused() && !snap().done ? '' : undefined}
-                    onClick={() => focusAnswerInput()}
-                    aria-label="정답 입력"
-                  >
-                    <Show when={!snap().done} fallback={<span class="font-bold text-accent-text">맞혔어요</span>}>
-                      <Show when={focused()} fallback={<span class="font-semibold text-faint">탭해서 입력하세요</span>}>
-                        <span class="truncate font-bold">{snap().attempt}</span>
-                        <span class="caret-dock" />
-                        <Show when={!snap().attempt}>
-                          <span class="truncate font-semibold text-faint">{placeholderFor(activeSlot()?.placeholder)}</span>
-                        </Show>
-                      </Show>
-                    </Show>
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn-primary h-[52px] w-[52px] shrink-0 px-0 sm:w-auto sm:px-6"
-                    aria-label="확인"
-                    disabled={!snap().attempt || snap().done}
-                    onClick={submit}
-                  >
-                    <IconArrowUp size={26} class="sm:hidden" />
-                    <span class="hidden sm:inline">확인</span>
-                  </button>
-                </div>
-              </div>
-            )}
-          </Show>
         </Show>
       </div>
     </div>
@@ -449,25 +389,16 @@ function CardTag(props: { card: CardDef; retry: boolean }) {
   const label = () =>
     props.retry ? '다시 한 번' : props.card.kind === 'chart' && props.card.fill === 'rank' ? '순위' : KIND_TAG[props.card.kind];
   return (
-    <div class="flex shrink-0 items-center gap-2 px-5 pt-1 pb-2">
+    <div class="kb-hide flex shrink-0 items-center gap-2 px-5 pt-1 pb-2">
       <span
-        class={['grid size-6 place-items-center rounded-full', props.retry ? 'bg-wrong' : 'bg-accent']}
+        class={['grid size-4 place-items-center rounded-full', props.retry ? 'bg-wrong' : 'bg-accent']}
         aria-hidden="true"
       >
-        <span class="size-2 rounded-full bg-on-accent/90" />
+        <span class="size-1.5 rounded-full bg-on-accent/90" />
       </span>
       <span class={['text-label font-bold', props.retry ? 'text-wrong' : 'text-accent-text']}>{label()}</span>
     </div>
   );
-}
-
-function placeholderFor(p: string | undefined) {
-  return p ? `${p} 입력` : '정답 입력';
-}
-
-function dockStatus(s: { order: string[]; slots: Record<string, { filled: boolean }> }) {
-  const filled = s.order.filter((id) => s.slots[id].filled).length;
-  return s.order.length > 1 ? `${filled} / ${s.order.length}칸` : '';
 }
 
 export { ALL };
