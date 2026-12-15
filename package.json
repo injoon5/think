@@ -1,0 +1,40 @@
+{
+  "name": "think",
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "node scripts/subset-font.mjs && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint src",
+    "fonts": "node scripts/subset-font.mjs",
+    "deploy": "pnpm build && wrangler deploy"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@solidjs/diagnostics": "^2.0.0",
+    "@solidjs/testing-library": "^1.0.0-rc.2",
+    "@solidjs/vite-plugin": "^3.0.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@testing-library/jest-dom": "^7.0.0",
+    "eslint-plugin-solid": "~0.20.0",
+    "filesystem-routing": "0.5.0",
+    "jsdom": "^31.0.0",
+    "oxlint": "~1.92.0",
+    "subset-font": "^2.10.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.1.5",
+    "vitest": "^5.0.0",
+    "wrangler": "^4.173.1"
+  },
+  "dependencies": {
+    "@solidjs/meta": "^2.0.0",
+    "@solidjs/router": "^2.0.0",
+    "@solidjs/web": "^2.0.0",
+    "solid-js": "^2.0.0"
+  },
+  "private": true
+}

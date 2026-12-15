@@ -1,0 +1,675 @@
+@import 'tailwindcss';
+@import './fonts.gen.css';
+
+/* ------------------------------------------------------------------------ */
+/* Tokens                                                                    */
+/* ------------------------------------------------------------------------ */
+
+:root {
+  color-scheme: light dark;
+
+  --bg: oklch(0.995 0.001 95);
+  --surface: oklch(1 0 0);
+  --surface-2: oklch(0.97 0.003 95);
+  --surface-3: oklch(0.925 0.004 95);
+  --text: oklch(0.21 0.008 270);
+  --muted: oklch(0.52 0.01 270);
+  --faint: oklch(0.7 0.008 270);
+  --line: oklch(0.91 0.004 270);
+  --line-strong: oklch(0.84 0.005 270);
+  --wrong: oklch(0.6 0.2 25);
+  --wrong-soft: oklch(0.95 0.035 25);
+  --shadow-card: 0 1px 2px oklch(0 0 0 / 0.05), 0 10px 30px -14px oklch(0 0 0 / 0.22);
+  --shadow-float: 0 1px 2px oklch(0 0 0 / 0.06), 0 14px 40px -16px oklch(0 0 0 / 0.3);
+
+  /* Series colors, softened from the textbook figures. */
+  --c-blue: oklch(0.64 0.1 245);
+  --c-amber: oklch(0.83 0.12 80);
+  --c-slate: oklch(0.66 0.012 260);
+  --c-pink: oklch(0.78 0.1 355);
+  --c-teal: oklch(0.72 0.1 172);
+  --c-coral: oklch(0.69 0.16 38);
+  --c-green: oklch(0.72 0.13 145);
+  --c-violet: oklch(0.66 0.13 290);
+  --c-sand: oklch(0.86 0.04 80);
+
+  /* Donut slices, in order: bright but light enough for dark labels. */
+  --slice-0: oklch(0.8 0.12 237);
+  --slice-1: oklch(0.84 0.15 135);
+  --slice-2: oklch(0.88 0.14 90);
+  --slice-3: oklch(0.8 0.14 55);
+  --slice-4: oklch(0.78 0.12 350);
+  --slice-5: oklch(0.78 0.12 300);
+  --slice-6: oklch(0.82 0.1 185);
+  --slice-7: oklch(0.8 0.11 20);
+  --slice-other: oklch(0.93 0.004 270);
+
+  /* Motion (emilkowalski/skills): strong ease-out for UI, drawer curve for sheets. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Visual viewport, kept in sync by the app so layouts sit above the keyboard. */
+  --vvh: 100dvh;
+  --vv-top: 0px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: oklch(0.17 0.006 250);
+    --surface: oklch(0.2 0.007 250);
+    --surface-2: oklch(0.25 0.005 270);
+    --surface-3: oklch(0.3 0.006 270);
+    --text: oklch(0.965 0.002 270);
+    --muted: oklch(0.72 0.008 270);
+    --faint: oklch(0.52 0.008 270);
+    --line: oklch(0.3 0.006 270);
+    --line-strong: oklch(0.4 0.006 270);
+    --wrong: oklch(0.7 0.18 25);
+    --wrong-soft: oklch(0.32 0.07 25);
+    --shadow-card: 0 1px 0 oklch(1 0 0 / 0.04) inset, 0 10px 30px -14px oklch(0 0 0 / 0.6);
+    --shadow-float: 0 1px 0 oklch(1 0 0 / 0.05) inset, 0 14px 40px -16px oklch(0 0 0 / 0.7);
+
+    --c-blue: oklch(0.66 0.11 245);
+    --c-amber: oklch(0.8 0.12 80);
+    --c-slate: oklch(0.6 0.012 260);
+    --c-pink: oklch(0.74 0.11 355);
+    --c-teal: oklch(0.7 0.1 172);
+    --c-coral: oklch(0.68 0.16 38);
+    --c-green: oklch(0.7 0.13 145);
+    --c-violet: oklch(0.66 0.13 290);
+    --c-sand: oklch(0.6 0.04 80);
+
+    --slice-0: oklch(0.66 0.14 237);
+    --slice-1: oklch(0.68 0.15 138);
+    --slice-2: oklch(0.74 0.13 88);
+    --slice-3: oklch(0.68 0.14 52);
+    --slice-4: oklch(0.66 0.13 350);
+    --slice-5: oklch(0.65 0.13 300);
+    --slice-6: oklch(0.68 0.1 185);
+    --slice-7: oklch(0.66 0.13 22);
+    --slice-other: oklch(0.32 0.006 250);
+  }
+}
+
+/* App accents. --accent: buttons and progress, --accent-soft: tinted surfaces and filled slots. */
+[data-accent] {
+  --on-accent: oklch(1 0 0);
+}
+[data-accent='blue'] {
+  --h: 237;
+  --accent-base: oklch(0.7 0.155 237);
+}
+[data-accent='teal'] {
+  --h: 180;
+  --accent-base: oklch(0.6 0.11 184);
+}
+[data-accent='mint'] {
+  --h: 155;
+  --accent-base: oklch(0.6 0.13 155);
+}
+[data-accent='sky'] {
+  --h: 235;
+  --accent-base: oklch(0.58 0.13 250);
+}
+[data-accent='violet'] {
+  --h: 290;
+  --accent-base: oklch(0.56 0.17 288);
+}
+[data-accent='pink'] {
+  --h: 355;
+  --accent-base: oklch(0.6 0.17 358);
+}
+[data-accent='orange'] {
+  --h: 50;
+  --accent-base: oklch(0.63 0.15 45);
+}
+[data-accent='yellow'] {
+  --h: 95;
+  --accent-base: oklch(0.6 0.12 80);
+}
+[data-accent] {
+  --accent: var(--accent-base);
+  --accent-lip: oklch(from var(--accent) calc(l - 0.1) c h);
+  --accent-soft: oklch(0.95 0.035 var(--h));
+  --accent-line: oklch(0.82 0.08 var(--h));
+  --accent-text: oklch(0.42 0.09 var(--h));
+}
+@media (prefers-color-scheme: dark) {
+  [data-accent] {
+    --accent: oklch(from var(--accent-base) calc(l + 0.08) c h);
+    --accent-soft: oklch(0.3 0.05 var(--h));
+    --accent-line: oklch(0.48 0.08 var(--h));
+    --accent-text: oklch(0.86 0.08 var(--h));
+  }
+}
+
+@theme inline {
+  --font-sans: 'Allo KR', ui-sans-serif, system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-line: var(--accent-line);
+  --color-accent-text: var(--accent-text);
+  --color-on-accent: var(--on-accent);
+  --color-wrong: var(--wrong);
+  --color-wrong-soft: var(--wrong-soft);
+  --shadow-card: var(--shadow-card);
+  --shadow-float: var(--shadow-float);
+  --ease-out: var(--ease-out);
+  --ease-in-out: var(--ease-in-out);
+  --ease-drawer: var(--ease-drawer);
+}
+
+/* ------------------------------------------------------------------------ */
+/* Base                                                                      */
+/* ------------------------------------------------------------------------ */
+
+html {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  font-synthesis: none;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * Roundness (Allo's ROND axis, 50–80 in the subset): body text a little rounder
+ * than the default, and big or chunky text (headings, buttons, blanks, chart
+ * labels) rounder still. Only ROND is set here; weight still comes from font-weight.
+ */
+html {
+  font-variation-settings: 'ROND' 60;
+}
+h1,
+h2,
+h3,
+.round,
+.btn,
+.option,
+.slot,
+.field,
+.chart-overlay,
+svg text {
+  font-variation-settings: 'ROND' 80;
+}
+
+body {
+  min-height: 100dvh;
+  background: var(--bg);
+  overscroll-behavior-y: none;
+}
+
+button,
+a,
+[role='button'] {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent, var(--text));
+  outline-offset: 2px;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pressable: a 0.97 press gives instant feedback. */
+.press {
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 160ms ease,
+    opacity 160ms ease;
+}
+.press:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hover-lift {
+    transition:
+      transform 240ms var(--ease-out),
+      box-shadow 240ms var(--ease-out);
+  }
+  .hover-lift:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* ------------------------------------------------------------------------ */
+/* Motion                                                                    */
+/* ------------------------------------------------------------------------ */
+
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+    filter: blur(2px);
+  }
+}
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.92);
+  }
+  60% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes caret {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes ring {
+  from {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+.enter-up {
+  animation: enter-up 420ms var(--ease-out) both;
+}
+.card-in {
+  animation: card-in 280ms var(--ease-out) both;
+}
+.shake {
+  animation: shake 320ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes card-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes enter-up {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes shake {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.6;
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0.6;
+    }
+  }
+  .press:active {
+    transform: none;
+  }
+}
+
+/* Component classes live in a layer so Tailwind utilities on the same element win. */
+@layer components {
+  /* ------------------------------------------------------------------------ */
+  /* Answer slots (rendered inside charts and cloze text)                      */
+  /* ------------------------------------------------------------------------ */
+
+  .slot {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 3.4em;
+    min-height: 2em;
+    padding: 0.2em 0.6em;
+    border-radius: 0.75em;
+    background: var(--surface);
+    border: 2px solid var(--line);
+    box-shadow: 0 3px 0 var(--line);
+    font-weight: 700;
+    line-height: 1.15;
+    white-space: nowrap;
+    color: var(--text);
+    transition:
+      border-color 160ms ease,
+      box-shadow 160ms ease,
+      background-color 160ms ease,
+      color 160ms ease;
+    cursor: pointer;
+  }
+  .slot[data-state='empty'] {
+    color: var(--faint);
+    background: var(--surface-2);
+    border-style: dashed;
+    border-color: var(--line-strong);
+    box-shadow: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .slot[data-state='empty']:hover {
+      border-color: var(--accent);
+    }
+  }
+  .slot[data-state='active'] {
+    border-color: var(--accent);
+    box-shadow: 0 3px 0 var(--accent-lip);
+    z-index: 2;
+  }
+  .slot[data-state='filled'] {
+    background: var(--accent-soft);
+    border-color: var(--accent-line);
+    box-shadow: 0 3px 0 var(--accent-line);
+    color: var(--accent-text);
+    cursor: default;
+  }
+  .slot[data-state='filled'][data-just] {
+    animation: pop 300ms var(--ease-out);
+  }
+  .slot[data-wrong] {
+    background: var(--wrong-soft);
+    border-color: var(--wrong);
+    border-style: solid;
+    box-shadow: 0 3px 0 var(--wrong);
+    animation: shake 320ms var(--ease-out);
+  }
+  .slot .ghost {
+    color: var(--faint);
+  }
+  .slot .caret {
+    display: inline-block;
+    width: 1.5px;
+    height: 1.05em;
+    margin-left: 1px;
+    background: var(--accent);
+    border-radius: 1px;
+    animation: caret 1s steps(1) infinite;
+    vertical-align: -0.12em;
+  }
+  .slot[data-state='active']:has(.typed:empty) .caret {
+    margin-left: 0;
+  }
+
+  .caret-dock {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 2px;
+    height: 1.2em;
+    margin: 0 1px;
+    border-radius: 1px;
+    background: var(--accent);
+    animation: caret 1s steps(1) infinite;
+  }
+
+  /* ------------------------------------------------------------------------ */
+  /* Chunky components: 2px borders and a bottom lip that presses down         */
+  /* ------------------------------------------------------------------------ */
+
+  .btn {
+    --lip: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3.25rem;
+    padding: 0 1.25rem;
+    border-radius: 16px;
+    border: 2px solid transparent;
+    font-size: 16px;
+    font-weight: 700;
+    box-shadow: 0 4px 0 var(--lip);
+    transition:
+      transform 90ms var(--ease-out),
+      box-shadow 90ms var(--ease-out),
+      background-color 160ms ease,
+      border-color 160ms ease,
+      color 160ms ease,
+      opacity 160ms ease;
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 var(--lip);
+  }
+  .btn-primary {
+    --lip: var(--accent-lip);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .btn-secondary {
+    --lip: var(--line);
+    background: var(--surface);
+    border-color: var(--line);
+    color: var(--text);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover:not(:disabled) {
+      background: oklch(from var(--accent) calc(l + 0.03) c h);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-2);
+    }
+  }
+  .btn:disabled {
+    --lip: transparent;
+    background: var(--surface-3);
+    border-color: transparent;
+    color: var(--faint);
+    box-shadow: none;
+    cursor: default;
+  }
+
+  /* A bordered surface. Add .pressable when the whole panel is a button. */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    box-shadow: var(--shadow-card);
+  }
+  .panel.pressable {
+    transition:
+      transform 160ms var(--ease-out),
+      background-color 160ms ease;
+  }
+  .panel.pressable:active {
+    transform: scale(0.98);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .panel.pressable:hover {
+      background: var(--surface-2);
+    }
+  }
+
+  /* Answer field in the dock. */
+  .field {
+    background: var(--surface-2);
+    border: 2px solid var(--line);
+    border-radius: 16px;
+    transition:
+      border-color 160ms ease,
+      background-color 160ms ease;
+  }
+  .field[data-focused] {
+    background: var(--surface);
+    border-color: var(--accent-line);
+  }
+
+  /* Progress bar: flat fill, no highlight. */
+  .progress {
+    position: relative;
+    height: 16px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--surface-3);
+  }
+  .progress > div {
+    position: relative;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent);
+    transition: width 480ms var(--ease-out);
+  }
+
+  /* ------------------------------------------------------------------------ */
+  /* Charts                                                                    */
+  /* ------------------------------------------------------------------------ */
+
+  /* A size container: charts inside shrink to the height left above the keyboard. */
+  .fit-box {
+    container-type: size;
+    width: 100%;
+  }
+  /* Camera around a chart: the stage is centred, then transformed to zoom and pan. */
+  .camera {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .camera-stage {
+    position: relative;
+    transform-origin: 0 0;
+    transition: transform 420ms var(--ease-drawer);
+  }
+  .camera-toggle {
+    color: var(--muted);
+    background: var(--surface-2);
+    transition: opacity 160ms ease;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .camera-stage {
+      transition: none;
+    }
+  }
+  .chart-frame {
+    width: min(100%, calc(100cqh * var(--arn)));
+    aspect-ratio: var(--ar);
+    container-type: inline-size;
+  }
+  .chart-overlay {
+    font-size: clamp(12.5px, 3.9cqw, 16px);
+  }
+  .chart-overlay .slot {
+    font-size: 1.02em;
+  }
+
+  /* Static (non-blank) chart labels. */
+  .chart-label {
+    font-weight: 600;
+    line-height: 1.15;
+    white-space: nowrap;
+    color: var(--text);
+  }
+  .chart-value {
+    font-weight: 500;
+    color: var(--muted);
+    /* A halo in the page colour keeps it readable over slices and areas. */
+    -webkit-text-stroke: 0.24em var(--bg);
+    paint-order: stroke fill;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Multiple-choice options. */
+  .option {
+    border-radius: 16px;
+    background: var(--surface);
+    border: 2px solid var(--line);
+    box-shadow: 0 4px 0 var(--line);
+    color: var(--text);
+    transition:
+      transform 90ms var(--ease-out),
+      box-shadow 90ms var(--ease-out),
+      background-color 160ms ease,
+      border-color 160ms ease,
+      color 160ms ease,
+      opacity 160ms ease;
+  }
+  .option:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 var(--line);
+  }
+  .option-key {
+    border: 2px solid var(--line);
+    color: var(--muted);
+  }
+  .option[data-state='right'] {
+    background: var(--accent-soft);
+    border-color: var(--accent-line);
+    box-shadow: 0 4px 0 var(--accent-line);
+    color: var(--accent-text);
+    animation: pop 300ms var(--ease-out);
+  }
+  .option[data-state='right'] .option-key {
+    border-color: var(--accent-line);
+    color: var(--accent-text);
+  }
+  .option[data-state='wrong'] {
+    background: var(--wrong-soft);
+    border-color: var(--wrong);
+    box-shadow: 0 4px 0 var(--wrong);
+    color: var(--wrong);
+    opacity: 0.85;
+  }
+  .option[data-state='wrong'] .option-key {
+    border-color: var(--wrong);
+    color: var(--wrong);
+  }
+  .option[data-state='rest'] {
+    opacity: 0.45;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .option[data-state='idle']:hover {
+      background: var(--surface-2);
+    }
+  }
+}

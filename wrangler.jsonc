@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Static site: no Worker script, just the built client served from Cloudflare's edge.
+  "name": "think",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist/client",
+    // Client-side routes (/energy/coal, …) all get index.html.
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [{ "pattern": "think.ij5.dev", "custom_domain": true }]
+}
