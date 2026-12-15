@@ -12,7 +12,7 @@ export function Segmented<T extends string>(props: {
     <div role="radiogroup" aria-label={props.label} class="relative grid rounded-full bg-surface-2 p-1" style={{ 'grid-template-columns': `repeat(${props.options.length}, minmax(0, 1fr))` }}>
       <div
         aria-hidden="true"
-        class="absolute top-1 bottom-1 left-1 rounded-full bg-surface shadow-card"
+        class="absolute top-1 bottom-1 left-1 rounded-full border border-line bg-surface"
         style={{
           width: `calc((100% - 8px) / ${props.options.length})`,
           transform: `translateX(${index() * 100}%)`,

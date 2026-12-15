@@ -510,12 +510,11 @@ a,
     cursor: default;
   }
 
-  /* A bordered surface. Add .pressable when the whole panel is a button. */
+  /* A flat bordered surface, no shadow. Add .pressable when the whole panel is a button. */
   .panel {
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: 20px;
-    box-shadow: var(--shadow-card);
   }
   .panel.pressable {
     transition: background-color 160ms ease;

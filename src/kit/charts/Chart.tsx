@@ -270,10 +270,10 @@ function Axes(props: {
         )}
       </For>
       <Show when={!props.compact}>
-        <For each={props.xticks}>
+        <For each={props.xticks} keyed={(t) => String(t.v)}>
           {(t) => (
-            <text x={t.x} y={p().h - p().bottom + 21} text-anchor="middle">
-              {t.v}
+            <text x={t().x} y={p().h - p().bottom + 21} text-anchor="middle">
+              {t().v}
             </text>
           )}
         </For>
