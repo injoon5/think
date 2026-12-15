@@ -9,7 +9,7 @@ export function Segmented<T extends string>(props: {
 }) {
   const index = () => Math.max(0, props.options.findIndex((o) => o.value === props.value));
   return (
-    <div role="radiogroup" aria-label={props.label} class="relative grid rounded-full bg-surface-2 p-1" style={{ 'grid-template-columns': `repeat(${props.options.length}, 1fr)` }}>
+    <div role="radiogroup" aria-label={props.label} class="relative grid rounded-full bg-surface-2 p-1" style={{ 'grid-template-columns': `repeat(${props.options.length}, minmax(0, 1fr))` }}>
       <div
         aria-hidden="true"
         class="absolute top-1 bottom-1 left-1 rounded-full bg-surface shadow-card"
@@ -26,7 +26,7 @@ export function Segmented<T extends string>(props: {
             role="radio"
             aria-checked={props.value === o.value ? "true" : "false"}
             class={[
-              'relative z-10 h-9 rounded-full px-3 text-[14px] font-semibold transition-colors duration-200',
+              'relative z-10 h-9 rounded-full px-3 text-label font-semibold transition-colors duration-200',
               props.value === o.value ? 'text-text' : 'text-muted',
             ]}
             onClick={() => props.onChange(o.value)}

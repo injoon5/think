@@ -16,7 +16,7 @@ export function CardHeader(props: { prompt: string; hint?: string; tag?: JSX.Ele
       </Show>
       <h2 class="text-[clamp(21px,6vw,26px)] leading-tight font-bold text-balance">{props.prompt}</h2>
       <Show when={props.hint}>
-        <p class="mt-1 text-[15px] font-medium text-muted">{props.hint}</p>
+        <p class="mt-1 text-body font-medium text-muted">{props.hint}</p>
       </Show>
     </header>
   );
@@ -99,7 +99,7 @@ export function ClozeCardView(props: CardViewProps<ClozeCard>) {
           <For each={parts()}>{(p) => ('blank' in p ? <Slot id={p.blank} class="mx-0.5 align-baseline" /> : <span>{p.text}</span>)}</For>
         </div>
         <Show when={props.card.source}>
-          <p class="mt-2 px-2 text-right text-[13px] text-faint">{props.card.source}</p>
+          <p class="mt-2 px-2 text-end text-caption text-muted">{props.card.source}</p>
         </Show>
       </div>
     </>

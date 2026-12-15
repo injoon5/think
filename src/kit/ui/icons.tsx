@@ -1,17 +1,24 @@
 /** A few 24px stroke icons, drawn to match the rounded type. */
 import type { JSX } from '@solidjs/web';
 
-type P = { class?: string; size?: number };
+/**
+ * `weight` matches the stroke to the text beside the icon, in rendered pixels:
+ * semibold labels get 2px, bold labels and standalone icons 2.5px, at any size.
+ */
+type P = { class?: string; size?: number; weight?: 'semibold' | 'bold' };
 
-function Icon(props: P & { children: JSX.Element; stroke?: number }) {
+const STROKE = { semibold: 2, bold: 2.5 };
+
+function Icon(props: P & { children: JSX.Element }) {
+  const size = () => props.size ?? 20;
   return (
     <svg
-      width={props.size ?? 20}
-      height={props.size ?? 20}
+      width={size()}
+      height={size()}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      stroke-width={props.stroke ?? 2.2}
+      stroke-width={(STROKE[props.weight ?? 'bold'] * 24) / size()}
       stroke-linecap="round"
       stroke-linejoin="round"
       class={props.class}
@@ -33,7 +40,7 @@ export const IconBack = (p: P) => (
   </Icon>
 );
 export const IconArrowUp = (p: P) => (
-  <Icon {...p} stroke={2.4}>
+  <Icon {...p}>
     <path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" />
   </Icon>
 );
@@ -43,7 +50,7 @@ export const IconArrowRight = (p: P) => (
   </Icon>
 );
 export const IconCheck = (p: P) => (
-  <Icon {...p} stroke={2.6}>
+  <Icon {...p}>
     <path d="M5 12.5l4.5 4.5L19 7.5" />
   </Icon>
 );

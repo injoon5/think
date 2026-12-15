@@ -32,16 +32,16 @@ export function Summary(props: {
   return (
     <div class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-[max(16px,var(--safe-b))]">
       <div class="enter-up mt-4" style={{ 'animation-delay': '0ms' }}>
-        <div ref={smooth(30)} class="panel rounded-[28px] px-6 pt-7 pb-6">
-          <p class="text-[15px] font-semibold text-muted">{title()}</p>
-          <p class="mt-1 round flex items-baseline gap-1 text-[64px] leading-none font-bold tnum">
+        <div ref={smooth(28)} class="panel rounded-[28px] px-6 pt-7 pb-6">
+          <p class="text-body font-semibold text-muted">{title()}</p>
+          <p class="mt-1 round flex items-baseline gap-1 text-[64px] leading-none font-bold tracking-[-0.02em] tnum">
             <Roll value={shown()} trend={1} />
             <span class="text-[28px] font-semibold text-muted">%</span>
           </p>
           <div class="progress mt-5">
             <div style={{ '--p': String(Math.max(shown(), 4) / 100) }} />
           </div>
-          <div class="mt-4 flex justify-between text-[14px] text-muted tnum">
+          <div class="mt-4 flex justify-between text-label text-muted tnum">
             <span>
               처음에 맞힌 카드 <b class="font-semibold text-text">{res().perfect}</b> / {res().total}
             </span>
@@ -51,17 +51,17 @@ export function Summary(props: {
       </div>
 
       <Show when={missed().length}>
-        <div class="enter-up mt-6" style={{ 'animation-delay': '60ms' }}>
-          <p class="px-2 text-[14px] font-semibold text-muted">틀린 카드</p>
+        <div class="enter-up mt-6" style={{ 'animation-delay': '100ms' }}>
+          <p class="px-2 text-label font-semibold text-muted">틀린 카드</p>
           <div class="mt-2 flex flex-wrap gap-2">
             <For each={missed()}>
-              {(c) => <span class="panel rounded-[14px] px-3.5 py-2 text-[14.5px] font-bold">{c.prompt}</span>}
+              {(c) => <span class="panel rounded-[14px] px-3.5 py-2 text-body font-bold">{c.prompt}</span>}
             </For>
           </div>
         </div>
       </Show>
 
-      <div class="enter-up mt-auto grid gap-2 pt-8" style={{ 'animation-delay': '120ms' }}>
+      <div class="enter-up mt-auto grid gap-2 pt-8" style={{ 'animation-delay': '200ms' }}>
         <Show when={missed().length}>
           <button type="button" class="btn btn-primary" onClick={() => props.onRetryMissed(missed())}>
             <IconRetry size={19} /> 틀린 카드만 다시 풀기

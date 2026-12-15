@@ -59,12 +59,12 @@ export function McqCardView(props: CardViewProps<McqCard>) {
             return (
               <button
                 type="button"
-                class={['option flex min-h-14 items-center gap-3 px-3.5 py-3 text-left text-[16.5px] font-bold', { shake: shaking() === i }]}
+                class={['option flex min-h-14 items-center gap-3 px-3.5 py-3 text-start text-title font-bold', { shake: shaking() === i }]}
                 data-state={state()}
                 disabled={state() === 'wrong' || state() === 'rest'}
                 onClick={() => pick(i)}
               >
-                <span class="option-key grid size-7 shrink-0 place-items-center rounded-[9px] text-[13px] font-bold tnum">
+                <span class="option-key grid size-7 shrink-0 place-items-center rounded-[9px] text-caption font-bold tnum">
                   {n() + 1}
                 </span>
                 <span class="min-w-0 leading-snug">{props.card.options[i]}</span>

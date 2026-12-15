@@ -51,29 +51,29 @@ function AppView(props: { app: AppDef }) {
   return (
     <main data-accent={props.app.accent} class="mx-auto min-h-dvh max-w-[680px] px-4 pt-[calc(var(--safe-t)+12px)] pb-16">
       <Title>{`${props.app.title} - think`}</Title>
-      <a href="/" class="press -ml-1 inline-flex h-10 items-center gap-1 rounded-full pr-3 pl-2 text-[15px] font-semibold text-muted hover:text-text">
-        <IconBack size={20} /> 목록
+      <a href="/" class="press -ms-1 inline-flex h-10 items-center gap-1 rounded-full ps-2 pe-3 text-body font-semibold text-muted hover:text-text">
+        <IconBack size={18} weight="semibold" /> 목록
       </a>
 
       <section class="enter-up mt-2 px-1">
         <div>
           <Show when={props.app.subject}>
-            <p class="text-[13px] font-semibold text-accent-text">{props.app.subject}</p>
+            <p class="text-caption font-semibold text-accent-text">{props.app.subject}</p>
           </Show>
           <h1 class="mt-0.5 text-[30px] leading-tight font-bold text-balance">{props.app.title}</h1>
           <Show when={props.app.description}>
-            <p class="mt-1.5 text-[15px] text-muted text-pretty">{props.app.description}</p>
+            <p class="mt-1.5 text-body text-muted text-pretty">{props.app.description}</p>
           </Show>
           <Show when={hasRank()}>
             <div class="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <span class="text-[14px] font-semibold">순위 입력</span>
+              <span class="text-label font-semibold">순서</span>
               <div class="w-full max-w-[260px] min-[400px]:w-auto min-[400px]:min-w-[230px]">
                 <Segmented
-                  label="순위 입력 방식"
+                  label="순서"
                   value={study.state.settings.rankOrder}
                   options={[
                     { value: 'exact', label: '순서대로' },
-                    { value: 'any', label: '순서 무관' },
+                    { value: 'any', label: '랜덤 순서' },
                   ]}
                   onChange={(v) => study.setRankOrder(v)}
                 />
@@ -97,9 +97,9 @@ function AppView(props: { app: AppDef }) {
       </section>
 
       <Show when={picking()}>
-        <p class="enter-up mt-7 px-1 text-[15px] font-semibold text-muted">풀 챕터를 고르세요</p>
+        <p class="swap-in mt-7 px-1 text-body font-semibold text-muted">풀 챕터를 고르세요</p>
       </Show>
-      <ol class={['grid grid-cols-1 gap-2.5', picking() ? 'mt-3' : 'mt-8']}>
+      <ol class={['enter-up grid grid-cols-1 gap-2.5', picking() ? 'mt-3' : 'mt-8']} style={{ 'animation-delay': '100ms' }}>
         <For each={props.app.chapters}>
           {(ch, i) => (
             <ChapterRow
@@ -146,18 +146,18 @@ function ChapterRow(props: {
     return c && 'chart' in c ? c.chart : undefined;
   };
   return (
-    <li class="press-wrap enter-up" style={{ 'animation-delay': `${60 + props.index * 35}ms` }}>
+    <li class="press-wrap">
       <button
         type="button"
         ref={smooth(24)}
-        class={['panel pressable flex w-full items-center gap-4 p-3 pr-5 text-left', { 'bg-accent-soft!': props.picked }]}
+        class={['panel pressable flex w-full items-center gap-4 p-3 pe-5 text-start', { 'bg-accent-soft!': props.picked }]}
         aria-pressed={props.picking ? (props.picked ? 'true' : 'false') : undefined}
         onClick={() => props.onTap()}
       >
-        {/* Concentric with the row: 24px outer radius minus 12px padding. */}
+        {/* Concentric with the row: 24px outer radius minus 12px padding and the 1px border. */}
         <div
-          ref={smooth(12)}
-          class={['grid size-16 shrink-0 place-items-center overflow-hidden rounded-[12px]', props.picked ? 'bg-surface' : 'bg-accent-soft']}
+          ref={smooth(11)}
+          class={['grid size-16 shrink-0 place-items-center overflow-hidden rounded-[11px]', props.picked ? 'bg-surface' : 'bg-accent-soft']}
         >
           <Show when={preview()} fallback={<span class="text-[20px] font-bold text-accent-text tnum">{props.index + 1}</span>}>
             {(spec) => (
@@ -168,8 +168,8 @@ function ChapterRow(props: {
           </Show>
         </div>
         <div class="min-w-0 flex-1">
-          <p class="truncate text-[17px] font-bold">{props.chapter.title}</p>
-          <p class="mt-0.5 truncate text-[13.5px] text-muted">{props.chapter.description ?? `카드 ${props.chapter.cards.length}장`}</p>
+          <p class="text-title leading-snug font-bold text-balance">{props.chapter.title}</p>
+          <p class="mt-0.5 line-clamp-2 text-label leading-snug text-muted">{props.chapter.description ?? `카드 ${props.chapter.cards.length}장`}</p>
         </div>
         <Show
           when={!props.picking}
@@ -188,10 +188,10 @@ function ChapterRow(props: {
           }
         >
           <div class="flex shrink-0 flex-col items-end">
-            <Show when={p()} fallback={<span class="text-[14px] font-semibold text-muted">시작</span>}>
-              {(prog) => <span class="text-[17px] font-bold tnum">{Math.round(prog().best * 100)}%</span>}
+            <Show when={p()} fallback={<span class="text-label font-semibold text-muted">시작</span>}>
+              {(prog) => <span class="text-title font-bold tnum">{Math.round(prog().best * 100)}%</span>}
             </Show>
-            <span class="text-[12px] text-faint tnum">{p() ? '최고 점수' : `${props.chapter.cards.length}장`}</span>
+            <span class="text-caption text-muted tnum">{p() ? '최고 점수' : `${props.chapter.cards.length}장`}</span>
           </div>
         </Show>
       </button>

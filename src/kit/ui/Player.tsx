@@ -327,12 +327,12 @@ export function Player(props: { app: AppDef; chapter: string }) {
             onPointerDown={keepFocus}
             onClick={exit}
           >
-            <IconClose size={22} />
+            <IconClose size={22} weight="semibold" />
           </button>
           <div class="progress flex-1" role="progressbar" aria-valuemin="0" aria-valuemax={progress().len} aria-valuenow={progress().pos}>
             <div style={{ '--p': String(progress().len ? Math.max(0.06, progress().pos / progress().len) : 0) }} />
           </div>
-          <span class="min-w-12 text-right text-[15px] font-bold text-muted tnum">
+          <span class="min-w-12 text-end text-body font-bold text-muted tnum">
             <Roll value={Math.min(progress().pos + 1, progress().len)} trend={1} /> / {progress().len}
           </span>
         </div>
@@ -372,16 +372,16 @@ export function Player(props: { app: AppDef; chapter: string }) {
             {(snap) => (
               <div class="shrink-0 border-t border-line px-4 pt-2.5 pb-[max(12px,var(--safe-b))]">
                 <div class="mb-2 flex min-h-6 items-center justify-between gap-3 px-1">
-                  <Show when={note()} fallback={<span class="text-[14px] font-semibold text-faint tnum">{dockStatus(snap())}</span>}>
+                  <Show when={note()} fallback={<span class="text-label font-semibold text-muted tnum">{dockStatus(snap())}</span>}>
                     {(n) => (
-                      <span class={['enter-up truncate text-[14.5px] font-bold', n().tone === 'wrong' ? 'text-wrong' : 'text-accent-text']}>
+                      <span class={['swap-in truncate text-body font-bold', n().tone === 'wrong' ? 'text-wrong' : 'text-accent-text']}>
                         {n().text}
                       </span>
                     )}
                   </Show>
                   <button
                     type="button"
-                    class="press shrink-0 rounded-full px-2 py-1 text-[14px] font-bold text-muted hover:text-text disabled:opacity-40"
+                    class="press shrink-0 rounded-full px-2 py-1 text-label font-bold text-muted hover:text-text disabled:opacity-40"
                     disabled={snap().done || !!activeSlot()?.revealed}
                     onPointerDown={keepFocus}
                     onMouseDown={keepFocus}
@@ -397,7 +397,7 @@ export function Player(props: { app: AppDef; chapter: string }) {
                 >
                   <button
                     type="button"
-                    class="field flex h-[52px] min-w-0 flex-1 items-center px-4 text-left text-[17px]"
+                    class="field flex h-[52px] min-w-0 flex-1 items-center px-4 text-start text-title"
                     data-focused={focused() && !snap().done ? '' : undefined}
                     onClick={() => focusAnswerInput()}
                     aria-label="정답 입력"
@@ -447,12 +447,12 @@ function CardTag(props: { card: CardDef; retry: boolean }) {
   return (
     <div class="flex shrink-0 items-center gap-2 px-5 pt-1 pb-2">
       <span
-        class={['grid size-6 place-items-center rounded-full', props.retry ? 'bg-[var(--c-coral)]' : 'bg-accent']}
+        class={['grid size-6 place-items-center rounded-full', props.retry ? 'bg-wrong' : 'bg-accent']}
         aria-hidden="true"
       >
-        <span class="size-2 rounded-full bg-white/90" />
+        <span class="size-2 rounded-full bg-on-accent/90" />
       </span>
-      <span class={['text-[14px] font-bold', props.retry ? 'text-[var(--c-coral)]' : 'text-accent-text']}>{label()}</span>
+      <span class={['text-label font-bold', props.retry ? 'text-wrong' : 'text-accent-text']}>{label()}</span>
     </div>
   );
 }

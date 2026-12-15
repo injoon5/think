@@ -92,11 +92,11 @@ export function Camera(props: { focus?: string | null; source?: string; children
           {props.children}
         </div>
       </div>
-      <div class="flex h-9 shrink-0 items-center justify-between gap-3 px-4">
+      <div class="flex min-h-9 shrink-0 items-center justify-between gap-3 px-4">
         <Show when={props.focus !== undefined} fallback={<span />}>
           <button
             type="button"
-            class="camera-toggle press flex h-8 items-center gap-1.5 rounded-full pr-3 pl-2 text-[13.5px] font-bold disabled:opacity-0"
+            class="camera-toggle press flex h-8 items-center gap-1.5 rounded-full ps-2 pe-3 text-label font-bold disabled:opacity-0"
             aria-pressed={zoomPref() ? 'true' : 'false'}
             disabled={!props.focus}
             onPointerDown={keepFocus}
@@ -109,7 +109,7 @@ export function Camera(props: { focus?: string | null; source?: string; children
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              stroke-width="2.4"
+              stroke-width="3.33"
               stroke-linecap="round"
               aria-hidden="true"
             >
@@ -123,7 +123,7 @@ export function Camera(props: { focus?: string | null; source?: string; children
           </button>
         </Show>
         <Show when={props.source}>
-          <p class="truncate text-[13px] font-medium text-faint">{props.source}</p>
+          <p class="min-w-0 text-end text-caption font-medium text-pretty text-muted">{props.source}</p>
         </Show>
       </div>
     </>

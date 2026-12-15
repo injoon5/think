@@ -41,11 +41,11 @@ export default function Preview() {
                 onChange={setMode}
               />
               <Segmented
-                label="순위"
+                label="순서"
                 value={study.state.settings.rankOrder}
                 options={[
                   { value: 'exact', label: '순서대로' },
-                  { value: 'any', label: '순서 무관' },
+                  { value: 'any', label: '랜덤 순서' },
                 ]}
                 onChange={(v) => study.setRankOrder(v)}
               />
@@ -55,7 +55,7 @@ export default function Preview() {
             {(ch) => (
               <section class="mb-10">
                 <h2 class="mb-3 text-[18px] font-bold">
-                  {ch.title} <span class="text-[14px] font-medium text-muted">{ch.id}</span>
+                  {ch.title} <span class="text-label font-medium text-muted">{ch.id}</span>
                 </h2>
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   <For each={ch.cards}>

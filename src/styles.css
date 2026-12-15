@@ -169,6 +169,12 @@
   --ease-out: var(--ease-out);
   --ease-in-out: var(--ease-in-out);
   --ease-drawer: var(--ease-drawer);
+
+  /* Type scale for UI text. Headings and display numbers set their own size. */
+  --text-caption: 0.8125rem; /* 13px: sources, metadata */
+  --text-label: 0.875rem; /* 14px: small buttons, status, tags */
+  --text-body: 0.9375rem; /* 15px: descriptions, links */
+  --text-title: 1.0625rem; /* 17px: row titles, options, the answer field */
 }
 
 /* ------------------------------------------------------------------------ */
@@ -184,7 +190,8 @@ html {
   text-rendering: optimizeLegibility;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
-  font-synthesis: none;
+  /* Allo ships every weight used (400-800), so never fake one. Fallback fonts may still synthesise. */
+  font-synthesis-weight: none;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
@@ -210,6 +217,10 @@ svg text {
   font-variation-settings: 'ROND' 80;
 }
 
+h1 {
+  letter-spacing: -0.01em;
+}
+
 body {
   min-height: 100dvh;
   background: var(--bg);
@@ -233,26 +244,15 @@ a,
   font-variant-numeric: tabular-nums;
 }
 
-/* Pressable: a 0.97 press gives instant feedback. */
+/* Pressable: small controls scale to 0.96 on press; disabled ones stay put. */
 .press {
   transition:
-    transform 160ms var(--ease-out),
-    background-color 160ms ease,
-    opacity 160ms ease;
+    transform 150ms var(--ease-out),
+    background-color 150ms ease,
+    opacity 150ms ease;
 }
-.press:active {
-  transform: scale(0.97);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .hover-lift {
-    transition:
-      transform 240ms var(--ease-out),
-      box-shadow 240ms var(--ease-out);
-  }
-  .hover-lift:hover {
-    transform: translateY(-2px);
-  }
+.press:not(:disabled):active {
+  transform: scale(0.96);
 }
 
 /* ------------------------------------------------------------------------ */
@@ -262,7 +262,15 @@ a,
 @keyframes enter-up {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(12px);
+    filter: blur(4px);
+  }
+}
+/* A short text swap (the note above the answer field): moves 4px, not 12. */
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
   }
 }
 @keyframes card-in {
@@ -291,14 +299,8 @@ a,
   }
 }
 @keyframes pop {
-  0% {
-    transform: scale(0.92);
-  }
-  60% {
-    transform: scale(1.06);
-  }
-  100% {
-    transform: scale(1);
+  from {
+    transform: scale(0.94);
   }
 }
 @keyframes caret {
@@ -311,19 +313,12 @@ a,
     opacity: 0;
   }
 }
-@keyframes ring {
-  from {
-    opacity: 0.55;
-    transform: scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: scale(1.35);
-  }
-}
 
 .enter-up {
-  animation: enter-up 420ms var(--ease-out) both;
+  animation: enter-up 300ms var(--ease-out) both;
+}
+.swap-in {
+  animation: swap-in 150ms var(--ease-out) both;
 }
 .card-in {
   animation: card-in 280ms var(--ease-out) both;
@@ -343,6 +338,11 @@ a,
       opacity: 0;
     }
   }
+  @keyframes swap-in {
+    from {
+      opacity: 0;
+    }
+  }
   @keyframes shake {
     0%,
     100% {
@@ -357,7 +357,7 @@ a,
       opacity: 0.6;
     }
   }
-  .press:active {
+  .press:not(:disabled):active {
     transform: none;
   }
 }
@@ -416,7 +416,7 @@ a,
     cursor: default;
   }
   .slot[data-state='filled'][data-just] {
-    animation: pop 300ms var(--ease-out);
+    animation: pop 200ms var(--ease-out);
   }
   .slot[data-wrong] {
     background: var(--wrong-soft);
@@ -524,8 +524,9 @@ a,
    * Squircle panels (ref={smooth(r)}) draw their border and shadow in the parent,
    * so the press scale goes on that parent: wrap them in .press-wrap.
    */
+  /* Whole tiles and rows are large surfaces, so they press less than buttons. */
   .press-wrap {
-    transition: transform 160ms var(--ease-out);
+    transition: transform 150ms var(--ease-out);
   }
   .press-wrap:has(> .pressable:active) {
     transform: scale(0.98);
@@ -653,7 +654,7 @@ a,
     border-color: var(--accent-line);
     box-shadow: 0 4px 0 var(--accent-line);
     color: var(--accent-text);
-    animation: pop 300ms var(--ease-out);
+    animation: pop 200ms var(--ease-out);
   }
   .option[data-state='right'] .option-key {
     border-color: var(--accent-line);

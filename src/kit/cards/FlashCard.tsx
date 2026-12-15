@@ -69,18 +69,18 @@ export function FlashCardView(props: CardViewProps<FlashCard>) {
       >
         <p class="text-[clamp(22px,6vw,30px)] leading-tight font-bold text-balance">{props.card.prompt}</p>
         <Show when={props.card.hint && !flipped()}>
-          <p class="mt-2 text-[14px] text-muted">{props.card.hint}</p>
+          <p class="mt-2 text-label text-muted">{props.card.hint}</p>
         </Show>
         <Show when={flipped()}>
           <div class="enter-up mt-6 w-full border-t border-line pt-6">
             <p class="text-[clamp(20px,5.4vw,26px)] font-bold text-accent-text">{props.card.back}</p>
             <Show when={props.card.detail}>
-              <p class="mt-2 text-[15px] text-muted">{props.card.detail}</p>
+              <p class="mt-2 text-body text-muted">{props.card.detail}</p>
             </Show>
           </div>
         </Show>
         <Show when={!flipped()}>
-          <p class="absolute bottom-5 text-[13px] text-faint">탭해서 뒤집으세요</p>
+          <p class="absolute bottom-5 text-caption text-muted">탭해서 뒤집으세요</p>
         </Show>
       </div>
       <div class="mt-3 grid shrink-0 grid-cols-2 gap-2">

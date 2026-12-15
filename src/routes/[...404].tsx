@@ -7,7 +7,7 @@ export default function NotFound() {
       <div>
         <p class="text-[56px] leading-none font-bold text-faint tnum">404</p>
         <p class="mt-3 text-[16px] text-muted">찾는 페이지가 없어요</p>
-        <a href="/" class="press mt-6 inline-flex h-12 items-center rounded-full bg-text px-6 text-[15px] font-semibold text-bg">
+        <a href="/" class="press mt-6 inline-flex h-12 items-center rounded-full bg-text px-6 text-body font-semibold text-bg">
           목록으로
         </a>
       </div>
