@@ -12,7 +12,7 @@ import { Show, createMemo, createSignal, flush, onSettled, useContext } from 'so
 import { Dynamic } from '@solidjs/web';
 import { Vocab, josa } from '../answers';
 import { cardAnswers, cardView, typingPlan } from '../cards';
-import { ALL, type Run, buildRun, chapterCards, syncKeyboard, takeRun } from '../run';
+import { ALL, type Run, buildRun, chapterCards, runScores, syncKeyboard, takeRun } from '../run';
 import { StudyContext } from '../store';
 import { TypingEngine, type TypingEvent } from '../typing';
 import type { AppDef, CardDef } from '../types';
@@ -200,8 +200,7 @@ export function Player(props: { app: AppDef; chapter: string }) {
     setNote(null);
     clearTimer();
     if (r.session.done) {
-      const res = r.session.result();
-      study.record(props.app.slug, props.chapter, res.total ? res.perfect / res.total : 0);
+      for (const [chapter, accuracy] of runScores(props.app, r)) study.record(props.app.slug, chapter, accuracy);
       setFinishing(true);
       blurAnswerInput();
       const el = input();

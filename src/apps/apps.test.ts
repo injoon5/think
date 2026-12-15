@@ -1,5 +1,6 @@
 /** Content checks that run for every app, so an agent-written app can't ship broken data. */
 import { describe, expect, it } from 'vitest';
+import { chapterCards, chapterIds, selectionKey } from '../kit/run';
 import { readFileSync } from 'node:fs';
 import { kinds, typingPlan } from '../kit/cards';
 import { answerText, normalize } from '../kit/answers';
@@ -69,5 +70,18 @@ describe('font subset', () => {
     const text = JSON.stringify(apps);
     const missing = [...new Set(text)].filter((ch) => ch.codePointAt(0)! >= 0xac00 && !covered(ch.codePointAt(0)!));
     expect(missing.join('')).toBe('');
+  });
+});
+
+describe('chapter selection', () => {
+  it('parses all, one id, and ids joined with +', () => {
+    const app = apps.find((a) => a.slug === 'energy')!;
+    expect(chapterIds(app, 'all')).toEqual(app.chapters.map((c) => c.id));
+    expect(chapterIds(app, 'coal')).toEqual(['coal']);
+    expect(chapterIds(app, selectionKey(['coal', 'oil']))).toEqual(['coal', 'oil']);
+    expect(chapterIds(app, 'coal+nope')).toBeNull();
+    expect(chapterIds(app, 'coal+coal')).toBeNull();
+    const n = (id: string) => app.chapters.find((c) => c.id === id)!.cards.length;
+    expect(chapterCards(app, 'coal+oil')).toHaveLength(n('coal') + n('oil'));
   });
 });

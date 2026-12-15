@@ -102,29 +102,6 @@ function topOneCard(s: ShareSet, rand: () => number): CardDef {
   });
 }
 
-function whichChartCard(s: ShareSet, rand: () => number): CardDef {
-  const others = allShares.filter((o) => o.id !== s.id);
-  // Renewables: the other three renewables. Fossil fuels: two other metrics of the
-  // same resource and the same metric of another resource.
-  const picks =
-    s.metric === '발전량'
-      ? others.filter((o) => o.metric === '발전량')
-      : [
-          ...shuffle(others.filter((o) => o.resource === s.resource), rand).slice(0, 2),
-          ...shuffle(others.filter((o) => o.metric === s.metric && o.metric !== '발전량'), rand).slice(0, 1),
-        ];
-  const options = [title(s), ...picks.map(title)];
-  return card.mcq({
-    id: `which-${s.id}`,
-    prompt: '어떤 자원의 그래프인가요?',
-    hint: '국가별 비율을 보고 고르세요',
-    source: s.source,
-    chart: { ...s.chart, center: undefined },
-    options,
-    answer: 0,
-  });
-}
-
 const rand = mulberry32(20231);
 
 const rankCards = (sets: readonly ShareSet[]) =>
@@ -183,12 +160,6 @@ export default defineApp({
       title: '1위 국가 고르기',
       description: '자원별 1위 국가를 보기에서 고르기',
       cards: allShares.map((s) => topOneCard(s, rand)),
-    }),
-    chapter({
-      id: 'which',
-      title: '그래프로 자원 고르기',
-      description: '국가별 비율을 보고 어떤 자원인지 고르기',
-      cards: allShares.map((s) => whichChartCard(s, rand)),
     }),
   ],
 });

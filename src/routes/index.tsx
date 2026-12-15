@@ -36,11 +36,12 @@ function AppTile(props: { app: AppDef; delay: number }) {
     <a
       href={`/${props.app.slug}`}
       data-accent={props.app.accent}
-      ref={smooth(26)}
-      class="panel pressable flex h-full min-h-48 flex-col rounded-[24px] p-5 outline-offset-4"
+      ref={smooth(28)}
+      class="panel pressable flex h-full min-h-48 flex-col rounded-[28px] p-4 outline-offset-4"
     >
       <div class="flex items-center gap-4">
-        <div ref={smooth(18)} class="grid size-16 shrink-0 place-items-center rounded-[18px] bg-accent-soft">
+        {/* Concentric with the tile: 28px outer radius minus 16px padding. */}
+        <div ref={smooth(12)} class="grid size-16 shrink-0 place-items-center rounded-[12px] bg-accent-soft">
           <Show when={props.app.preview} fallback={<span class="text-[24px] font-bold text-accent-text">{props.app.title[0]}</span>}>
             {(spec) => (
               <div class="w-[60px]">
