@@ -1,12 +1,16 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  // Static site: no Worker script, just the built client served from Cloudflare's edge.
+  // Static site. The small Worker only guards build files (worker/index.ts).
   "name": "think",
+  "main": "./worker/index.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist/client",
+    "binding": "ASSETS",
     // Client-side routes (/energy/coal, …) all get index.html.
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    // Missing build files must 404 instead of getting index.html.
+    "run_worker_first": ["/assets/*", "/fonts/*"]
   },
   "routes": [{ "pattern": "think.ij5.dev", "custom_domain": true }]
 }

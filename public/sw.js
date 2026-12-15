@@ -1,6 +1,7 @@
 // Offline support. Hashed build assets and fonts never change, so serve them
 // from cache; pages go to the network first and fall back to the cached shell.
-const CACHE = 'think-v1';
+// Bumped to v2 to purge v1, which could hold index.html cached under a script URL.
+const CACHE = 'think-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/'])));
@@ -38,7 +39,8 @@ self.addEventListener('fetch', (event) => {
         (hit) =>
           hit ||
           fetch(req).then((res) => {
-            if (res.ok) {
+            // Never keep a page under a file URL (the SPA fallback for a missing file).
+            if (res.ok && !(res.headers.get('content-type') || '').startsWith('text/html')) {
               const copy = res.clone();
               caches.open(CACHE).then((c) => c.put(req, copy));
             }
