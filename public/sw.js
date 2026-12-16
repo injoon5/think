@@ -1,6 +1,6 @@
-// Offline support. Hashed build assets and fonts never change, so serve them
-// from cache; pages go to the network first and fall back to the cached shell.
-// Bumped to v2 to purge v1, which could hold index.html cached under a script URL.
+// Offline support. Hashed build assets and versioned fonts never change, so
+// serve them from cache; pages go to the network first and fall back to the
+// cached shell. Bump CACHE when a cached URL can change without a new version.
 const CACHE = 'think-v2';
 
 self.addEventListener('install', (event) => {
@@ -24,8 +24,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('/', copy));
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put('/', copy));
+          }
           return res;
         })
         .catch(() => caches.match('/')),
