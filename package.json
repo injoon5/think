@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/subset-font.mjs && vite build",
+    "build": "node scripts/subset-font.mjs && vite build && node scripts/og.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
@@ -23,6 +23,7 @@
     "filesystem-routing": "0.5.0",
     "jsdom": "^31.0.0",
     "oxlint": "~1.92.0",
+    "playwright": "1.66.0",
     "subset-font": "^2.10.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",

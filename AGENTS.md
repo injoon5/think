@@ -13,11 +13,18 @@ on Cloudflare Workers. No accounts: progress lives in localStorage.
 | `pnpm typecheck` | `tsc --noEmit`.                                                      |
 | `pnpm lint`      | oxlint (Solid 2 rules).                                              |
 | `pnpm fonts`     | Re-subset the Allo KR font to the characters used in `src/`.         |
-| `pnpm build`     | `pnpm fonts` then `vite build` (output in `dist/client`).            |
+| `pnpm build`     | `pnpm fonts`, `vite build` (output in `dist/client`), then `scripts/og.mjs` (link previews). |
 | `pnpm run deploy` | Build and `wrangler deploy` (config in `wrangler.jsonc`). Plain `pnpm deploy` is pnpm's own command. |
 
 Open `/preview/<slug>` in dev to see every card of an app at once, with
 blanks empty or filled. Check new charts there for label overlaps.
+
+Link previews: `/og` and `/og/<slug>` draw the 1200x630 images with the
+app's own components (`src/OgCard.tsx`). After `vite build`,
+`scripts/og.mjs` screenshots them with Playwright into `dist/client/og*.png`
+and writes `<slug>.html` and `<slug>/<chapter>.html`, copies of the shell
+with that page's title and og tags. It needs Chromium once:
+`pnpm exec playwright install chromium-headless-shell`.
 
 ## Adding a mini app
 
@@ -29,7 +36,7 @@ Copy `src/apps/kit-demo/index.ts` (one card of every kind) as a starting point.
 import { card, defineApp, donut } from '../../kit';
 
 export default defineApp({
-  slug: 'energy', // URL segment; not "preview"
+  slug: 'energy', // URL segment; not "preview" or "og"
   subject: '통합사회2', // small label above the title
   title: '에너지 자원',
   accent: 'blue', // blue | teal | mint | sky | violet | pink | orange | yellow
@@ -117,7 +124,8 @@ Prompts, hints, labels and feedback follow these rules:
   from a tap).
 - `apps/`: one folder per mini app.
 - `routes/`: `/` home, `/:app` chapter list, `/:app/:chapter` player
-  (`all` plays every chapter), `/preview/:app`.
+  (`all` plays every chapter), `/preview/:app`, `/og` and `/og/:app`
+  (link preview images, build only).
 
 The answer input is one hidden `<input>` for the whole app
 (`kit/ui/keyboard.tsx`) that is never unmounted, so the phone keyboard stays

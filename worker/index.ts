@@ -1,5 +1,5 @@
 /**
- * Runs only for /assets/* and /fonts/* (see run_worker_first in wrangler.jsonc).
+ * Runs only for /assets/*, /fonts/* and /og/* (see run_worker_first in wrangler.jsonc).
  *
  * The site uses single-page-application fallback, so a request for a file that
  * no longer exists (a chunk from an earlier deploy) would get index.html with a

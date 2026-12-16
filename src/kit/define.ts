@@ -23,8 +23,8 @@ export const ALL = 'all';
 export const SEP = '+';
 
 export function defineApp(app: AppDraft): AppDef {
-  // `/preview/<app>` is a route of its own.
-  if (!/^[a-z0-9-]+$/.test(app.slug) || app.slug === 'preview') throw new Error(`bad app slug "${app.slug}"`);
+  // `/preview/<app>` and `/og/<app>` are routes of their own.
+  if (!/^[a-z0-9-]+$/.test(app.slug) || app.slug === 'preview' || app.slug === 'og') throw new Error(`bad app slug "${app.slug}"`);
   const seen = new Set<string>();
   const chapters = app.chapters.map((ch) => {
     if (ch.id === ALL || ch.id.includes(SEP)) throw new Error(`[${app.slug}] chapter id "${ch.id}" is reserved in URLs`);
