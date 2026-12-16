@@ -121,6 +121,8 @@ export function ViewportSync() {
     /** Keyboard height last seen at this width (0 = not seen yet). */
     let seen = 0;
     let settle: ReturnType<typeof setTimeout> | undefined;
+    /** The keyboard's height was applied ahead of iOS; see onFocusIn. */
+    let predicted = false;
 
     const apply = (h: number, top: number) => {
       root.style.setProperty('--vvh', `${Math.round(h)}px`);
@@ -130,8 +132,7 @@ export function ViewportSync() {
       root.toggleAttribute('data-keyboard', open);
       setKeyboardOpen(open);
     };
-    const update = () => {
-      clearTimeout(settle);
+    const update = (settled = false) => {
       const h = vv ? vv.height : window.innerHeight;
       if (window.innerWidth !== width) {
         width = window.innerWidth;
@@ -139,27 +140,41 @@ export function ViewportSync() {
         seen = 0;
       }
       tallest = Math.max(tallest, h, window.innerHeight);
+      // While the keyboard is predicted, a reading without it comes from before it
+      // slid up (the scroll back to the top on focus fires one when the page was
+      // scrolled). Keep the prediction until the keyboard shows or the timeout.
+      if (predicted && !settled && tallest - h <= KB_MIN) return;
+      predicted = false;
+      clearTimeout(settle);
       if (tallest - h > KB_MIN) seen = tallest - h;
       apply(h, vv ? vv.offsetTop : 0);
     };
+    const onUpdate = () => update();
     const onFocusIn = (e: FocusEvent) => {
       if (e.target !== el || !isTouch() || !seen || window.innerWidth !== width || root.hasAttribute('data-keyboard')) return;
       apply(tallest - seen, 0);
+      predicted = true;
       clearTimeout(settle);
-      settle = setTimeout(update, 1200);
+      settle = setTimeout(() => update(true), 1200);
+    };
+    // Left before the keyboard came up (e.g. 그만하기 right away): drop the prediction.
+    const onFocusOut = (e: FocusEvent) => {
+      if (e.target === el && predicted) update(true);
     };
 
     update();
-    vv?.addEventListener('resize', update);
-    vv?.addEventListener('scroll', update);
-    window.addEventListener('resize', update);
+    vv?.addEventListener('resize', onUpdate);
+    vv?.addEventListener('scroll', onUpdate);
+    window.addEventListener('resize', onUpdate);
     document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('focusout', onFocusOut);
     return () => {
       clearTimeout(settle);
-      vv?.removeEventListener('resize', update);
-      vv?.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
+      vv?.removeEventListener('resize', onUpdate);
+      vv?.removeEventListener('scroll', onUpdate);
+      window.removeEventListener('resize', onUpdate);
       document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('focusout', onFocusOut);
     };
   });
   return null;
