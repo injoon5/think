@@ -52,6 +52,8 @@
   /* Visual viewport, kept in sync by the app so layouts sit above the keyboard. */
   --vvh: 100dvh;
   --vv-top: 0px;
+  /* Height the keyboard (and its accessory bar) takes from the viewport; 0 when down. */
+  --kb: 0px;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
 }
@@ -241,6 +243,17 @@ a,
 
 .tnum {
   font-variant-numeric: tabular-nums;
+}
+
+/* The player pins the page (lockPage): nothing behind it scrolls or bounces. */
+html[data-locked],
+html[data-locked] body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+html[data-locked] body {
+  min-height: 0;
+  height: 100%;
 }
 
 /* While the phone keyboard is up, the chart needs every row: drop the card tag. */
@@ -565,26 +578,31 @@ html:not([data-keyboard]) .safe-bottom {
   /* Charts                                                                    */
   /* ------------------------------------------------------------------------ */
 
-  /* A size container: charts inside shrink to the height left above the keyboard. */
-  .fit-box {
-    container-type: size;
-    width: 100%;
+  /*
+   * Camera around a chart (Camera.tsx). The stage is a size container as tall as
+   * the box would be with the keyboard down (--kb adds the keyboard back), so the
+   * chart's layout never changes with the keyboard; the camera only transforms it.
+   * In the player the box takes every touch: drags pan the chart, never the page.
+   */
+  html[data-locked] .camera {
+    touch-action: none;
   }
-  /* Camera around a chart: the stage is centred, then transformed to zoom and pan. */
-  .camera {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
+  .camera-clip {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .camera-clip.bleed {
+    bottom: calc(-1 * var(--kb));
   }
   .camera-stage {
-    position: relative;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: calc(100% + var(--kb));
+    container-type: size;
     transform-origin: 0 0;
-    transition: transform 420ms var(--ease-drawer);
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .camera-stage {
-      transition: none;
-    }
   }
   .chart-frame {
     width: min(100%, calc(100cqh * var(--arn)));

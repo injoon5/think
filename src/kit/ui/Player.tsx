@@ -18,7 +18,7 @@ import { TypingEngine, type TypingEvent } from '../typing';
 import type { AppDef, CardDef } from '../types';
 import { IconClose } from './icons';
 import { Roll } from './Roll';
-import { answerInput, blurAnswerInput, focusAnswerInput } from './keyboard';
+import { answerInput, blurAnswerInput, focusAnswerInput, lockPage } from './keyboard';
 import { TypingContext, keepFocus } from './Slot';
 import { Summary } from './Summary';
 
@@ -222,6 +222,8 @@ export function Player(props: { app: AppDef; chapter: string }) {
   /* ---------------------------------------------------------------------- */
   /* Listeners                                                               */
   /* ---------------------------------------------------------------------- */
+
+  onSettled(() => lockPage());
 
   onSettled(() => {
     const el = input();

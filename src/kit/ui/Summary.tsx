@@ -30,7 +30,7 @@ export function Summary(props: {
     pct() === 100 ? '모두 처음에 맞혔어요' : missed().length ? '틀린 카드를 다시 풀어 보세요' : '모두 맞혔어요';
 
   return (
-    <div class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-[max(16px,var(--safe-b))]">
+    <div class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 pb-[max(16px,var(--safe-b))]">
       <div class="enter-up mt-4" style={{ 'animation-delay': '0ms' }}>
         <div ref={smooth(28)} class="panel rounded-[28px] px-6 pt-7 pb-6">
           <p class="text-body font-semibold text-muted">{title()}</p>

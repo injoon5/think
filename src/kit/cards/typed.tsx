@@ -49,13 +49,14 @@ export function CardHeader(props: { prompt: string; hint?: string; tag?: JSX.Ele
 }
 
 /**
- * Chart area: fills the height left above the keyboard. With `focus`, the
- * camera zooms in on that blank and follows it; without, the chart sits still.
+ * Chart area: fills the height left above the keyboard (see Camera). With
+ * `focus`, the camera fills the width and follows that blank while the keyboard
+ * is up; without, the whole chart fits. `bleed` only when nothing sits below.
  */
-export function Visual(props: { children: JSX.Element; class?: string; focus?: string | null }) {
+export function Visual(props: { children: JSX.Element; class?: string; focus?: string | null; bleed?: boolean }) {
   return (
     <div class={['flex min-h-0 flex-1 flex-col', props.class]}>
-      <Camera focus={props.focus}>
+      <Camera focus={props.focus} bleed={props.bleed}>
         {props.children}
       </Camera>
     </div>
@@ -76,7 +77,7 @@ export function ChartCardView(props: CardViewProps<ChartCard>) {
   return (
     <>
       <CardHeader prompt={props.card.prompt} hint={hint()} />
-      <Visual focus={t?.snap()?.done ? null : (t?.snap()?.active ?? null)}>
+      <Visual bleed focus={t?.snap()?.done ? null : (t?.snap()?.active ?? null)}>
         <Chart
           spec={props.card.chart}
           blanks={props.card.blanks}
@@ -121,7 +122,7 @@ export function ClozeCardView(props: CardViewProps<ClozeCard>) {
     <>
       <CardHeader prompt={props.card.prompt} hint={props.card.hint ?? '빈칸을 채우세요'} />
       <div class="flex min-h-0 flex-1 flex-col px-3">
-        <div class="overflow-y-auto px-2 py-4 text-[19px] leading-[2.4] font-medium">
+        <div class="overflow-y-auto overscroll-contain px-2 py-4 text-[19px] leading-[2.4] font-medium">
           <For each={parts()}>{(p) => ('blank' in p ? <Slot id={p.blank} class="mx-0.5 align-baseline" /> : <span>{p.text}</span>)}</For>
         </div>
       </div>
