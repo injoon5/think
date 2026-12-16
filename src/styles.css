@@ -321,14 +321,20 @@ html:not([data-keyboard]) .safe-bottom {
   }
 }
 
+/*
+ * `backwards`, not `both`: a finished entrance must leave no transform or
+ * filter behind. Otherwise Safari keeps the element on its own layer, whose
+ * bounds clip the 4px lips (box-shadow) of the buttons at its bottom edge
+ * whenever something inside repaints, such as a button being pressed.
+ */
 .enter-up {
-  animation: enter-up 300ms var(--ease-out) both;
+  animation: enter-up 300ms var(--ease-out) backwards;
 }
 .swap-in {
-  animation: swap-in 150ms var(--ease-out) both;
+  animation: swap-in 150ms var(--ease-out) backwards;
 }
 .card-in {
-  animation: card-in 280ms var(--ease-out) both;
+  animation: card-in 280ms var(--ease-out) backwards;
 }
 .shake {
   animation: shake 320ms var(--ease-out);
@@ -478,9 +484,6 @@ html:not([data-keyboard]) .safe-bottom {
     font-size: 16px;
     font-weight: 700;
     box-shadow: 0 4px 0 var(--lip);
-    /* Its own layer at all times: Safari otherwise promotes it only while it
-       moves on press, and the re-snap shifts the lip of the button below. */
-    will-change: transform;
     transition:
       transform 90ms var(--ease-out),
       box-shadow 90ms var(--ease-out),
@@ -629,7 +632,6 @@ html:not([data-keyboard]) .safe-bottom {
     border: 2px solid var(--line);
     box-shadow: 0 4px 0 var(--line);
     color: var(--text);
-    will-change: transform;
     transition:
       transform 90ms var(--ease-out),
       box-shadow 90ms var(--ease-out),
