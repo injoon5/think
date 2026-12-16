@@ -19,7 +19,9 @@
  */
 import { createEffect, onSettled } from 'solid-js';
 import type { JSX } from '@solidjs/web';
+import { FRAME_SELECTOR, PAINTED_SELECTOR } from '../charts/Chart';
 import { keyboardOpen } from './keyboard';
+import { blankSelector } from './Slot';
 
 /** Room kept between the chart's outermost label and the box edge (px on screen). */
 const MARGIN = 10;
@@ -30,6 +32,8 @@ const LEAN = 0.2;
 /** Movement before a press becomes a drag (px). */
 const SLOP = 6;
 const AIM_MS = 420;
+/** Right after mount the chart may still settle (fonts, legend rows): no motion then. */
+const SETTLE_MS = 250;
 const EASE_AIM = 'cubic-bezier(0.32, 0.72, 0, 1)';
 /** Decelerating curve for flings and snap-backs; its start slope is ~1/0.2 = 5. */
 const EASE_FLING = 'cubic-bezier(0.2, 1, 0.4, 1)';
@@ -107,7 +111,7 @@ export function Camera(props: {
   const fit = (): Fit | null => {
     const W = box.clientWidth;
     const H = box.clientHeight;
-    const frame = stage.querySelector<HTMLElement>('.chart-frame');
+    const frame = stage.querySelector<HTMLElement>(FRAME_SELECTOR);
     if (!W || !H || !frame || !stage.offsetWidth) return null;
 
     const sr = stage.getBoundingClientRect();
@@ -117,7 +121,7 @@ export function Camera(props: {
     let x1 = -Infinity;
     let y1 = -Infinity;
     // Painted marks and labels, not the frame: labels overhang it, and reserved room (legend rows) may sit empty.
-    for (const el of frame.querySelectorAll('svg > *, .chart-overlay *')) {
+    for (const el of frame.querySelectorAll(PAINTED_SELECTOR)) {
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) continue;
       x0 = Math.min(x0, r.left);
@@ -132,7 +136,7 @@ export function Camera(props: {
     const ch = c1y - c0y;
     if (!(cw > 0 && ch > 0)) return null;
 
-    const focusEl = follow ? stage.querySelector<HTMLElement>(`[data-blank="${CSS.escape(follow)}"]`) : null;
+    const focusEl = follow ? stage.querySelector<HTMLElement>(blankSelector(follow)) : null;
     const contain = Math.min((W - 2 * MARGIN) / cw, (H - 2 * MARGIN) / ch);
     const cover = Math.max((W - 2 * MARGIN) / cw, (H - 2 * MARGIN) / ch);
     const s = focusEl ? Math.min(cover, Math.max(contain, 1), MAX_ZOOM) : Math.min(contain, 1);
@@ -146,18 +150,19 @@ export function Camera(props: {
       fy = lerp(ty, fy, LEAN);
     }
 
-    // Per axis: centre the chart if it fits; else centre on the focus without passing an edge.
-    const axis = (V: number, c0: number, c1: number, f: number) => {
+    // Per axis: place the chart at `at` of the free room if it fits; else centre on the focus without passing an edge.
+    const axis = (V: number, c0: number, c1: number, f: number, at: number) => {
       const S = (c1 - c0) * s;
       if (S <= V - 2 * MARGIN) {
-        const t = (V - S) / 2 - c0 * s;
+        const t = (V - S) * at - c0 * s;
         return { t, r: [t, t] as [number, number] };
       }
       const r: [number, number] = [V - MARGIN - c1 * s, MARGIN - c0 * s];
       return { t: clamp(V / 2 - f * s, r[0], r[1]), r };
     };
-    const ax = axis(W, c0x, c1x, fx);
-    const ay = axis(H, c0y, c1y, fy);
+    const ax = axis(W, c0x, c1x, fx, 0.5);
+    // A little above centre reads as centred under the card header.
+    const ay = axis(H, c0y, c1y, fy, 0.42);
     return { x: ax.t, y: ay.t, s, xr: ax.r, yr: ay.r };
   };
 
@@ -168,9 +173,7 @@ export function Camera(props: {
     }
     const f = fit();
     if (!f) return;
-    // Right after mount the chart may still settle (fonts, legend rows): no motion then.
-    const settled = performance.now() - mountedAt > 250;
-    put(f, animate && settled ? AIM_MS : 0);
+    put(f, animate && performance.now() - mountedAt > SETTLE_MS ? AIM_MS : 0);
   };
 
   onSettled(() => {
@@ -182,7 +185,7 @@ export function Camera(props: {
       // The box moved (e.g. the card tag hid when the keyboard opened): keep the
       // chart where it was on screen, then glide to the new aim.
       const top = box.getBoundingClientRect().top;
-      if (lastTop !== null && Math.abs(top - lastTop) > 0.5 && performance.now() - mountedAt > 250) {
+      if (lastTop !== null && Math.abs(top - lastTop) > 0.5 && performance.now() - mountedAt > SETTLE_MS) {
         const now = freeze();
         put({ ...now, y: now.y + (lastTop - top) });
         void stage.offsetWidth;
@@ -192,7 +195,7 @@ export function Camera(props: {
     });
     ro.observe(box);
     ro.observe(stage);
-    const frame = stage.querySelector('.chart-frame');
+    const frame = stage.querySelector(FRAME_SELECTOR);
     if (frame) ro.observe(frame);
 
     /* Drag to pan ------------------------------------------------------- */

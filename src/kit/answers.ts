@@ -1,17 +1,8 @@
-/**
- * Answer matching: normalization, aliases and the vocabulary used for
- * "is this a prefix of a longer known term?" checks while the user types.
- */
-
-/** An answer: the canonical text, or the canonical text plus extra accepted spellings. */
 export type Answer = string | { text: string; aliases?: readonly string[] };
 
 /**
- * Spellings accepted everywhere, keyed by the canonical (textbook) term.
- * Spacing is ignored automatically, so only list genuinely different spellings.
- * Avoid aliases that extend a common answer ("러시아" → "러시아연방"): any answer
- * that is a prefix of a longer known term waits ~0.65s before it is accepted.
- * Apps can add more with `defineApp({ aliases })`.
+ * Spellings accepted in every app, keyed by the textbook term. Spacing and
+ * punctuation never matter, so list only different spellings.
  */
 export const GLOBAL_ALIASES: Record<string, readonly string[]> = {
   오스트레일리아: ['호주'],
@@ -26,7 +17,6 @@ export const GLOBAL_ALIASES: Record<string, readonly string[]> = {
   천연가스: ['천연 가스'],
 };
 
-/** Lowercase, NFC, and strip whitespace and punctuation so "재생 에너지" == "재생에너지". */
 export function normalize(input: string): string {
   return input
     .normalize('NFC')
@@ -38,8 +28,8 @@ export function answerText(a: Answer): string {
   return typeof a === 'string' ? a : a.text;
 }
 
-/** All accepted, normalized spellings for an answer (canonical + own aliases + global aliases). */
-export function acceptedForms(a: Answer, extra: Record<string, readonly string[]> = {}): string[] {
+/** Every accepted spelling of an answer, normalized. */
+export function acceptedForms(a: Answer, extra: Readonly<Record<string, readonly string[]>> = {}): string[] {
   const text = answerText(a);
   const own = typeof a === 'string' ? [] : (a.aliases ?? []);
   const forms = [text, ...own, ...(GLOBAL_ALIASES[text] ?? []), ...(extra[text] ?? [])];
@@ -47,17 +37,25 @@ export function acceptedForms(a: Answer, extra: Record<string, readonly string[]
 }
 
 /**
- * Every term the user could plausibly type in an app. Used to decide whether a
- * correct-so-far attempt might still be growing into a longer term
- * ("인도" → "인도네시아") and whether a finished attempt is a confident miss.
+ * Every term a learner might type in an app: tells whether a correct attempt
+ * may still grow into a longer term (인도 → 인도네시아), and whether a wrong one
+ * is a whole word rather than a word in progress.
  */
 export class Vocab {
   private terms = new Set<string>();
+  private readonly aliases: Readonly<Record<string, readonly string[]>>;
 
-  constructor(answers: Iterable<Answer> = [], extra: Record<string, readonly string[]> = {}) {
+  /** `aliases`: the app's own, on top of GLOBAL_ALIASES. */
+  constructor(answers: Iterable<Answer> = [], aliases: Readonly<Record<string, readonly string[]>> = {}) {
+    this.aliases = aliases;
     for (const [k, v] of Object.entries(GLOBAL_ALIASES)) this.addForms([k, ...v]);
-    for (const [k, v] of Object.entries(extra)) this.addForms([k, ...v]);
-    for (const a of answers) this.addForms(acceptedForms(a, extra));
+    for (const [k, v] of Object.entries(aliases)) this.addForms([k, ...v]);
+    for (const a of answers) this.addForms(this.accepted(a));
+  }
+
+  /** Every accepted spelling of an answer, normalized. */
+  accepted(a: Answer): string[] {
+    return acceptedForms(a, this.aliases);
   }
 
   private addForms(forms: readonly string[]) {
@@ -71,7 +69,6 @@ export class Vocab {
     return this.terms.has(norm);
   }
 
-  /** True when some known term is strictly longer and starts with `norm`. */
   hasLongerTerm(norm: string): boolean {
     if (!norm) return false;
     for (const t of this.terms) if (t.length > norm.length && t.startsWith(norm)) return true;
@@ -79,15 +76,10 @@ export class Vocab {
   }
 }
 
-/* ------------------------------------------------------------------------ */
-/* Hangul helpers                                                            */
-/* ------------------------------------------------------------------------ */
-
 const S_BASE = 0xac00;
 const S_END = 0xd7a3;
-// Final consonants (jongseong) as compatibility jamo, index 0 = none.
+/** Final consonants as compatibility jamo; index 0 is none. */
 const JONG = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
-// Compound finals → [first, second].
 const COMPOUND: Record<string, [string, string]> = {
   ㄳ: ['ㄱ', 'ㅅ'], ㄵ: ['ㄴ', 'ㅈ'], ㄶ: ['ㄴ', 'ㅎ'], ㄺ: ['ㄹ', 'ㄱ'], ㄻ: ['ㄹ', 'ㅁ'],
   ㄼ: ['ㄹ', 'ㅂ'], ㄽ: ['ㄹ', 'ㅅ'], ㄾ: ['ㄹ', 'ㅌ'], ㄿ: ['ㄹ', 'ㅍ'], ㅀ: ['ㄹ', 'ㅎ'], ㅄ: ['ㅂ', 'ㅅ'],
@@ -119,15 +111,13 @@ export function leakedJamo(expected: string, actual: string): string | null {
 }
 
 /**
- * Korean particle that fits `word`: `josa('일본', '이', '가')` → '이'.
- * Picks by whether the last syllable has a final consonant; a word that doesn't
- * end in Hangul gets both forms, e.g. '이(가)'.
+ * The particle that fits `word`: `josa('일본', '이', '가')` is '이'. A word
+ * that doesn't end in Hangul gets both forms, '이(가)'.
  */
 export function josa(word: string, withFinal: string, withoutFinal: string): string {
-  const code = word.trim().codePointAt(word.trim().length - 1) ?? 0;
-  if (code < 0xac00 || code > 0xd7a3) return `${withFinal}(${withoutFinal})`;
-  const final = (code - 0xac00) % 28;
-  // 으로/로: a final ㄹ (8) takes 로.
-  if (withFinal === '으로' && final === 8) return withoutFinal;
-  return final ? withFinal : withoutFinal;
+  const s = split(word.trim().slice(-1));
+  if (!s) return `${withFinal}(${withoutFinal})`;
+  // 으로/로: a final ㄹ takes 로.
+  if (withFinal === '으로' && JONG[s.jong] === 'ㄹ') return withoutFinal;
+  return s.jong ? withFinal : withoutFinal;
 }

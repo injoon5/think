@@ -1,14 +1,19 @@
 /** Pure chart geometry. Units are SVG viewBox units. */
 import type { Slice } from '../types';
 
-export const TAU = Math.PI * 2;
+const TAU = Math.PI * 2;
+
+/** Size of a blank (.slot in styles.css) in em of the label font: extra width, height, and a legend row. */
+export const BLANK_EM = { padX: 1.3, h: 2.35, row: 2.75 };
+/** Swatch (0.7em) plus gap in front of an outside donut label, in em. */
+export const SWATCH_EM = 1.05;
 
 /** Angle 0 = 12 o'clock, increasing clockwise. */
-export function polar(cx: number, cy: number, radius: number, angle: number): [number, number] {
+function polar(cx: number, cy: number, radius: number, angle: number): [number, number] {
   return [cx + radius * Math.sin(angle), cy - radius * Math.cos(angle)];
 }
 
-export function arcPath(cx: number, cy: number, R: number, r: number, a0: number, a1: number): string {
+function arcPath(cx: number, cy: number, R: number, r: number, a0: number, a1: number): string {
   const sweep = a1 - a0;
   if (sweep >= TAU - 1e-6) {
     // Full ring: two half arcs each way.
@@ -25,7 +30,7 @@ export function arcPath(cx: number, cy: number, R: number, r: number, a0: number
   return `M${f(x0)} ${f(y0)}A${R} ${R} 0 ${large} 1 ${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}A${r} ${r} 0 ${large} 0 ${f(x3)} ${f(y3)}Z`;
 }
 
-export interface DonutGeom {
+interface DonutGeom {
   w: number;
   h: number;
   cx: number;
@@ -43,14 +48,10 @@ export const DONUT: DonutGeom = {
   r: 50,
 };
 
-export interface SliceLayout {
+interface SliceLayout {
   key: string;
   index: number;
   path: string;
-  a0: number;
-  a1: number;
-  mid: number;
-  pct: number;
   inside: boolean;
   /** Label anchor. */
   x: number;
@@ -68,9 +69,8 @@ export interface SliceLayout {
  */
 export function donutLayout(
   slices: readonly Slice[],
-  g: DonutGeom = DONUT,
+  g: DonutGeom,
   opts: {
-    insideMin?: number;
     /** Keys rendered as blanks: their label is a taller pill. */
     tall?: (key: string) => boolean;
     /** Overlay font size in viewBox units, as rendered (labels are sized in px, not units). */
@@ -79,7 +79,6 @@ export function donutLayout(
     width?: (index: number) => number;
   } = {},
 ): SliceLayout[] {
-  const insideMin = opts.insideMin ?? 0.1;
   const total = slices.reduce((a, s) => a + s.value, 0) || 1;
   let a = 0;
   const out: SliceLayout[] = slices.map((s, index) => {
@@ -89,17 +88,13 @@ export function donutLayout(
     a = a1;
     const mid = (a0 + a1) / 2;
     const arc = ((g.R + g.r) / 2) * pct * TAU;
-    const inside = pct >= insideMin && (opts.width?.(index) ?? 0) <= arc * 1.05;
+    const inside = pct >= 0.1 && (opts.width?.(index) ?? 0) <= arc * 1.05;
     const [x, y] = polar(g.cx, g.cy, inside ? (g.R + g.r) / 2 : g.R + 16, mid);
     const right = Math.sin(mid) >= 0;
     return {
       key: s.key,
       index,
       path: arcPath(g.cx, g.cy, g.R, g.r, a0, a1),
-      a0,
-      a1,
-      mid,
-      pct,
       inside,
       x,
       y,
@@ -115,7 +110,7 @@ export function donutLayout(
   // A label's name is centred on its y; the value hangs below the name.
   const orbit = g.R + 16;
   const em = opts.em ?? 15;
-  const nameH = (o: SliceLayout) => (opts.tall?.(o.key) ? 2.35 : 1.15) * em;
+  const nameH = (o: SliceLayout) => (opts.tall?.(o.key) ? BLANK_EM.h : 1.15) * em;
   const valueH = 1.1 * em;
   const above = (o: SliceLayout) => nameH(o) / 2;
   const below = (o: SliceLayout) => nameH(o) / 2 + valueH;
@@ -164,7 +159,7 @@ export function donutLayout(
  */
 export function donutFit(
   slices: readonly Slice[],
-  g: DonutGeom = DONUT,
+  g: DonutGeom,
   opts: Parameters<typeof donutLayout>[2] & {
     width: (index: number) => number;
   },
@@ -178,8 +173,7 @@ export function donutFit(
     let hi = geo.cx + geo.R;
     for (const o of out) {
       if (o.inside) continue;
-      // Outside labels carry a swatch (~1.05em) in front of the name.
-      const w = opts.width(o.index) + 1.05 * (opts.em ?? 15);
+      const w = opts.width(o.index) + SWATCH_EM * (opts.em ?? 15);
       if (o.align === 'right') lo = Math.min(lo, o.x - w);
       else hi = Math.max(hi, o.x + w);
     }

@@ -19,8 +19,6 @@
   --line-strong: oklch(0.84 0 0);
   --wrong: oklch(0.6 0.2 25);
   --wrong-soft: oklch(0.95 0.035 25);
-  --shadow-card: 0 1px 2px oklch(0 0 0 / 0.05), 0 10px 30px -14px oklch(0 0 0 / 0.22);
-  --shadow-float: 0 1px 2px oklch(0 0 0 / 0.06), 0 14px 40px -16px oklch(0 0 0 / 0.3);
 
   /* Series colors, softened from the textbook figures. */
   --c-blue: oklch(0.64 0.1 245);
@@ -44,10 +42,7 @@
   --slice-7: oklch(0.8 0.11 20);
   --slice-other: oklch(0.93 0 0);
 
-  /* Motion (emilkowalski/skills): strong ease-out for UI, drawer curve for sheets. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
   /* Visual viewport, kept in sync by the app so layouts sit above the keyboard. */
   --vvh: 100dvh;
@@ -71,8 +66,6 @@
     --line-strong: oklch(0.4 0 0);
     --wrong: oklch(0.7 0.18 25);
     --wrong-soft: oklch(0.32 0.07 25);
-    --shadow-card: 0 1px 0 oklch(1 0 0 / 0.04) inset, 0 10px 30px -14px oklch(0 0 0 / 0.6);
-    --shadow-float: 0 1px 0 oklch(1 0 0 / 0.05) inset, 0 14px 40px -16px oklch(0 0 0 / 0.7);
 
     --c-blue: oklch(0.66 0.11 245);
     --c-amber: oklch(0.8 0.12 80);
@@ -153,7 +146,6 @@
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
-  --color-surface-3: var(--surface-3);
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-faint: var(--faint);
@@ -161,16 +153,9 @@
   --color-line-strong: var(--line-strong);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
-  --color-accent-line: var(--accent-line);
   --color-accent-text: var(--accent-text);
   --color-on-accent: var(--on-accent);
   --color-wrong: var(--wrong);
-  --color-wrong-soft: var(--wrong-soft);
-  --shadow-card: var(--shadow-card);
-  --shadow-float: var(--shadow-float);
-  --ease-out: var(--ease-out);
-  --ease-in-out: var(--ease-in-out);
-  --ease-drawer: var(--ease-drawer);
 
   /* Type scale for UI text. Headings and display numbers set their own size. */
   --text-caption: 0.8125rem; /* 13px: sources, metadata */
@@ -218,7 +203,8 @@ svg text {
   font-variation-settings: 'ROND' 80;
 }
 
-h1 {
+h1,
+h2 {
   letter-spacing: -0.01em;
 }
 
@@ -395,6 +381,7 @@ html:not([data-keyboard]) .safe-bottom {
     align-items: center;
     justify-content: center;
     min-width: 3.4em;
+    max-width: min(100%, 14em);
     min-height: 2em;
     padding: 0.2em 0.6em;
     border-radius: 0.75em;
@@ -446,6 +433,20 @@ html:not([data-keyboard]) .safe-bottom {
     box-shadow: 0 3px 0 var(--wrong);
     animation: shake 320ms var(--ease-out);
   }
+  /*
+   * A long attempt keeps its newest letters in view: auto margins centre short
+   * content, and once it overflows, flex-end pushes the overflow out the start.
+   */
+  .slot[data-state='active'] {
+    justify-content: flex-end;
+    overflow: hidden;
+  }
+  .slot[data-state='active'] > :first-child {
+    margin-inline-start: auto;
+  }
+  .slot[data-state='active'] > :last-child {
+    margin-inline-end: auto;
+  }
   .slot .ghost {
     color: var(--faint);
   }
@@ -458,20 +459,6 @@ html:not([data-keyboard]) .safe-bottom {
     border-radius: 1px;
     animation: caret 1s steps(1) infinite;
     vertical-align: -0.12em;
-  }
-  .slot[data-state='active']:has(.typed:empty) .caret {
-    margin-left: 0;
-  }
-
-  .caret-dock {
-    display: inline-block;
-    flex-shrink: 0;
-    width: 2px;
-    height: 1.2em;
-    margin: 0 1px;
-    border-radius: 1px;
-    background: var(--accent);
-    animation: caret 1s steps(1) infinite;
   }
 
   /* ------------------------------------------------------------------------ */
@@ -605,7 +592,7 @@ html:not([data-keyboard]) .safe-bottom {
     transform-origin: 0 0;
   }
   .chart-frame {
-    width: min(100%, calc(100cqh * var(--arn)));
+    width: min(100%, calc(100cqh * var(--ar)));
     aspect-ratio: var(--ar);
     container-type: inline-size;
   }

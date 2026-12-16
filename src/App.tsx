@@ -2,6 +2,7 @@ import { Title } from '@solidjs/meta';
 import { Errored, Loading, onSettled } from 'solid-js';
 import { Router } from './router';
 import { StudyContext, createStudy } from './kit/store';
+import { startAnalytics } from './kit/analytics';
 import { AnswerInput, ViewportSync } from './kit/ui/keyboard';
 import './styles.css';
 
@@ -11,6 +12,7 @@ export default function App() {
   const study = createStudy();
 
   onSettled(() => {
+    startAnalytics();
     if (import.meta.env.PROD && 'serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
@@ -39,7 +41,6 @@ export default function App() {
           </>
         )}
       </Router>
-      {/* App-wide answer input: never unmounts, so the phone keyboard survives card changes. */}
       <AnswerInput />
       <ViewportSync />
     </StudyContext>

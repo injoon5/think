@@ -1,25 +1,19 @@
-/** Cards answered by typing into blanks (the Player's typing engine fills the Slots). */
+/** Cards answered by typing into blanks. */
 import { For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
-import { parseCloze } from '../define';
+import { isRank, parseCloze } from '../define';
 import { Chart } from '../charts/Chart';
 import { Slot, keepFocus, useTyping } from '../ui/Slot';
 import { Camera } from '../ui/Camera';
 import type { ChartCard, ClozeCard, TypeCard } from '../types';
 import type { CardViewProps } from './index';
 
-/**
- * Prompt and hint. On typing cards the hint line also carries the feedback for
- * the last attempt (in place of the hint) and the 정답 보기 button.
- */
-export function CardHeader(props: { prompt: string; hint?: string; tag?: JSX.Element }) {
+/** Prompt and hint. On typing cards the hint line also carries feedback (in place of the hint) and 정답 보기. */
+export function CardHeader(props: { prompt: string; hint?: string }) {
   const t = useTyping();
   const typing = () => !!t?.snap();
   return (
     <header class="shrink-0 px-5 pb-2">
-      <Show when={props.tag}>
-        <div class="mb-1">{props.tag}</div>
-      </Show>
       <h2 class="text-[clamp(21px,6vw,26px)] leading-tight font-bold text-balance">{props.prompt}</h2>
       <Show when={props.hint || typing()}>
         <div class="mt-1 flex min-h-8 items-center justify-between gap-3">
@@ -48,11 +42,7 @@ export function CardHeader(props: { prompt: string; hint?: string; tag?: JSX.Ele
   );
 }
 
-/**
- * Chart area: fills the height left above the keyboard (see Camera). With
- * `focus`, the camera fills the width and follows that blank while the keyboard
- * is up; without, the whole chart fits. `bleed` only when nothing sits below.
- */
+/** Fills the height left above the keyboard. `bleed` only when nothing sits below (see Camera). */
 export function Visual(props: { children: JSX.Element; class?: string; focus?: string | null; bleed?: boolean }) {
   return (
     <div class={['flex min-h-0 flex-1 flex-col', props.class]}>
@@ -68,7 +58,7 @@ export function ChartCardView(props: CardViewProps<ChartCard>) {
   const blanks = () => new Set(props.card.blanks);
   const hint = () => {
     if (props.card.hint) return props.card.hint;
-    if (props.card.fill === 'rank') {
+    if (isRank(props.card)) {
       const n = props.card.blanks.length;
       return props.settings.rankOrder === 'exact' ? `상위 ${n}개국을 1위부터 입력하세요` : `상위 ${n}개국을 순서 상관없이 입력하세요`;
     }

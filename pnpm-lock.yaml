@@ -23,6 +23,9 @@ importers:
       '@solidjs/web':
         specifier: ^2.0.0
         version: 2.0.5(solid-js@2.0.5)
+      onedollarstats:
+        specifier: 0.0.27
+        version: 0.0.27
       solid-js:
         specifier: ^2.0.0
         version: 2.0.5
@@ -1746,6 +1749,20 @@ packages:
     resolution: {integrity: sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw==}
     engines: {node: '>=12.20.0'}
 
+  onedollarstats@0.0.27:
+    resolution: {integrity: sha512-4Ji7F5quLzhBhmZWY43n0xdpAdtFke9+Jj2dMkQTWoemzCNXBTSv3t+WldcTuXcc7oGAvuKV6nLWcW8gn2OtQg==}
+    peerDependencies:
+      expo-router: '>=3.0.0'
+      react: '>=18.0.0'
+      react-native: '>=0.73.0'
+    peerDependenciesMeta:
+      expo-router:
+        optional: true
+      react:
+        optional: true
+      react-native:
+        optional: true
+
   oxc-parser@0.139.0:
     resolution: {integrity: sha512-cf1TKZN+zc0lwqigeyXKzKVk5+vNRe99Or2+wVJsXLdlhJgC+gsIniYDfj/ZEBzCJ8Xm21ZG6YtMbR262CcS2w==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -3394,6 +3411,8 @@ snapshots:
       whatwg-url: 5.0.0
 
   obug@3.0.0: {}
+
+  onedollarstats@0.0.27: {}
 
   oxc-parser@0.139.0:
     dependencies:

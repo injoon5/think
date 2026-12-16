@@ -61,13 +61,13 @@ export function Summary(props: {
         </div>
       </Show>
 
-      <div class="enter-up mt-auto grid gap-2 pt-8" style={{ 'animation-delay': '200ms' }}>
+      <div class="enter-up mt-auto grid gap-3 pt-8" style={{ 'animation-delay': '200ms' }}>
         <Show when={missed().length}>
           <button type="button" class="btn btn-primary" onClick={() => props.onRetryMissed(missed())}>
             <IconRetry size={19} /> 틀린 카드만 다시 풀기
           </button>
         </Show>
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-2 gap-3">
           <button type="button" class="btn btn-secondary" onClick={() => props.onRestart()}>
             처음부터 다시
           </button>

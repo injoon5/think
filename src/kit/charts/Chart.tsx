@@ -1,28 +1,30 @@
 /**
- * Chart renderer: SVG for marks, an HTML overlay for labels (so blanks are real
- * elements that can animate and receive taps). Charts never decide what a label
- * shows; the card passes `label(key, text)`.
+ * SVG for marks, an HTML overlay for labels, so blanks are real elements that
+ * animate and take taps. The card decides what a label shows: `label(key, text)`.
  */
 import { For, Show, Switch, Match, createMemo, createSignal, onSettled } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { answerText } from '../answers';
-import type { AreaChart, BarChart, ChartSpec, DonutChart, LineChart, SeriesColor } from '../types';
-import { DONUT, donutFit, linear, monotonePath, sampleAt, ticks, type Plot } from './geometry';
+import { type AreaChart, type Axis, type BarChart, type ChartSpec, type DonutChart, type LabelPos, type LineChart, SERIES_COLORS, type Series, type SeriesColor } from '../types';
+import { BLANK_EM, DONUT, SWATCH_EM, donutFit, donutLayout, linear, monotonePath, sampleAt, ticks, type Plot } from './geometry';
 
-const NAMED = new Set(['blue', 'amber', 'slate', 'pink', 'teal', 'coral', 'green', 'violet', 'sand']);
-export const seriesColor = (c: SeriesColor) => (NAMED.has(c) ? `var(--c-${c})` : c);
+const NAMED = new Set<string>(SERIES_COLORS);
+const seriesColor = (c: SeriesColor) => (NAMED.has(c) ? `var(--c-${c})` : c);
+
+/** For Camera: the laid-out chart, and everything painted in it (labels overhang the frame). */
+export const FRAME_SELECTOR = '.chart-frame';
+export const PAINTED_SELECTOR = 'svg > *, .chart-overlay *';
 
 export interface ChartProps {
   spec: ChartSpec;
-  /** Label content for a series/slice key. Omit for an unlabeled preview. */
+  /** Label content for a series or slice key. Without it, no labels. */
   label?: (key: string, text: string) => JSX.Element;
   /** Key of the active blank: its mark is emphasized. */
   focus?: string | null;
   /** Keys rendered as blanks (they get more room). */
   blanks?: readonly string[];
-  /** Small, label-free rendering (home tiles). */
+  /** Small and label-free, for tiles. */
   compact?: boolean;
-  class?: string;
 }
 
 export function Chart(props: ChartProps) {
@@ -44,14 +46,9 @@ export function Chart(props: ChartProps) {
   );
 }
 
-/* ------------------------------------------------------------------------ */
-/* Frame + overlay pins                                                      */
-/* ------------------------------------------------------------------------ */
-
 function Frame(props: {
   w: number;
   h: number;
-  class?: string;
   svg: JSX.Element;
   children?: JSX.Element;
   label?: string;
@@ -62,15 +59,16 @@ function Frame(props: {
   let overlay!: HTMLDivElement;
   let lastEm = 0;
   onSettled(() => {
+    if (!props.onEm) return;
     const ro = new ResizeObserver(() => {
       const width = el.offsetWidth;
-      if (!width || !props.onEm) return;
+      if (!width) return;
       const px = parseFloat(getComputedStyle(overlay).fontSize) || 14;
       const em = Math.round((px / (width / props.w)) * 10) / 10;
       // Ignore tiny changes: layouts that grow with em also change the frame's size.
       if (Math.abs(em - lastEm) < 0.3) return;
       lastEm = em;
-      props.onEm(em);
+      props.onEm!(em);
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -78,10 +76,9 @@ function Frame(props: {
   return (
     <div
       ref={el}
-      class={['chart-frame relative mx-auto', props.class]}
+      class="chart-frame relative mx-auto"
       style={{
-        '--ar': `${props.w} / ${props.h}`,
-        '--arn': String(props.w / props.h),
+        '--ar': String(props.w / props.h),
       }}
       role="img"
       aria-label={props.label}
@@ -121,31 +118,25 @@ function Pin(props: { x: number; y: number; w: number; h: number; align?: 'cente
 }
 
 const fmt = (n: number) => n.toFixed(1);
-/** Rough rendered width of a label in em: Hangul is square, Latin and digits narrower. */
+/** Rough width of a label in em: Hangul is square, Latin and digits narrower. */
 const textEms = (t: string) =>
   [...t].reduce((w, c) => w + (/[\u3131-\uD7A3\u4E00-\u9FFF]/.test(c) ? 1 : c === ' ' ? 0.3 : 0.6), 0);
 /** Number of --slice-N colors defined in styles.css. */
 const SLICE_COLORS = 8;
 
-/* ------------------------------------------------------------------------ */
-/* Donut                                                                     */
-/* ------------------------------------------------------------------------ */
-
 function Donut(props: ChartProps & { spec: DonutChart }) {
   const g = DONUT;
   const [em, setEm] = createSignal(15);
   const layout = createMemo(() => {
+    // Without labels, only the ring matters.
+    if (props.compact) return { geo: g, slices: donutLayout(props.spec.slices, g) };
     const blanks = new Set(props.blanks ?? []);
     const e = em();
     return donutFit(props.spec.slices, g, {
       tall: (k) => blanks.has(k),
-      insideMin: props.compact ? 2 : 0.1,
       em: e,
-      // A blank is a pill: its padding adds ~1.3em.
       width: (i) =>
-        props.compact
-          ? 0
-          : (textEms(answerText(props.spec.slices[i].label)) + (blanks.has(props.spec.slices[i].key) ? 1.3 : 0)) * e,
+        (textEms(answerText(props.spec.slices[i].label)) + (blanks.has(props.spec.slices[i].key) ? BLANK_EM.padX : 0)) * e,
     });
   });
   const fill = (i: number, other?: boolean) => (other ? 'var(--slice-other)' : `var(--slice-${i % SLICE_COLORS})`);
@@ -153,7 +144,6 @@ function Donut(props: ChartProps & { spec: DonutChart }) {
     <Frame
       w={g.w}
       h={g.h}
-      class={props.class}
       label={props.spec.center}
       onEm={setEm}
       svg={
@@ -200,7 +190,10 @@ function Donut(props: ChartProps & { spec: DonutChart }) {
               <Pin x={s().x} y={s().y} w={g.w} h={g.h} align={s().align}>
                 <Show when={!s().inside} fallback={props.label!(s().key, answerText(slice().label))}>
                   {/* Outside: a swatch on the ring side ties the name to its slice. */}
-                  <span class={['flex items-center gap-[0.35em]', { 'flex-row-reverse': s().align === 'right' }]}>
+                  <span
+                    class={['flex items-center', { 'flex-row-reverse': s().align === 'right' }]}
+                    style={{ gap: `${SWATCH_EM - 0.7}em` }}
+                  >
                     <span
                       class="size-[0.7em] shrink-0 rounded-[0.2em]"
                       style={{ background: fill(s().index, slice().other) }}
@@ -209,21 +202,13 @@ function Donut(props: ChartProps & { spec: DonutChart }) {
                     {props.label!(s().key, answerText(slice().label))}
                   </span>
                 </Show>
-                <Show when={props.spec.values !== false}>
-                  <span
-                    class={[
-                      'chart-value text-[0.92em]',
-                      // Outside: hang below the name, lined up with its text.
-                      {
-                        'absolute top-full': !s().inside,
-                        'right-[1.05em]': !s().inside && s().align === 'right',
-                        'left-[1.05em]': !s().inside && s().align === 'left',
-                      },
-                    ]}
-                  >
-                    {fmt(slice().value)}
-                  </span>
-                </Show>
+                {/* Outside, the value hangs below the name, lined up with its text. */}
+                <span
+                  class={['chart-value text-[0.92em]', s().inside ? 'mt-[0.1em]' : 'absolute top-full']}
+                  style={s().inside ? undefined : { [s().align === 'right' ? 'right' : 'left']: `${SWATCH_EM}em` }}
+                >
+                  {fmt(slice().value)}
+                </span>
               </Pin>
             );
           }}
@@ -233,24 +218,78 @@ function Donut(props: ChartProps & { spec: DonutChart }) {
   );
 }
 
-/* ------------------------------------------------------------------------ */
-/* Shared cartesian bits                                                     */
-/* ------------------------------------------------------------------------ */
+/* Cartesian charts */
+
+/** Opacity of the marks that aren't the active blank's. */
+const DIMMED = 0.5;
+
+const COMPACT_PLOT: Plot = { w: 380, h: 240, left: 4, right: 4, top: 8, bottom: 4 };
+
+interface SeriesLabel {
+  key: string;
+  text: string;
+  /** The point on the series. */
+  anchor: [number, number];
+  /** Where the label sits: the anchor, or the end of a leader line. */
+  at: [number, number];
+  callout: boolean;
+}
+
+/** Places each series label: at `labels[key]` when given, else at `fallbackAt` along x. */
+function seriesLabels(
+  series: readonly Series[],
+  labels: Readonly<Record<string, LabelPos>> | undefined,
+  fallbackAt: number,
+  sx: (v: number) => number,
+  sy: (v: number) => number,
+  yAt: (index: number, x: number) => number,
+): SeriesLabel[] {
+  return series.map((s, i) => {
+    const pos = labels?.[s.key] ?? { at: fallbackAt };
+    const anchor: [number, number] = [sx(pos.at), sy(yAt(i, pos.at))];
+    return {
+      key: s.key,
+      text: answerText(s.label),
+      anchor,
+      at: pos.to ? [sx(pos.to[0]), sy(pos.to[1])] : anchor,
+      callout: !!pos.to,
+    };
+  });
+}
+
+/** Leader lines, in the SVG under the HTML labels. */
+function Leaders(props: { labels: readonly SeriesLabel[]; focus?: string | null }) {
+  return (
+    <For each={props.labels.filter((l) => l.callout)}>
+      {(l) => <Leader from={l.at} to={l.anchor} active={props.focus === l.key} />}
+    </For>
+  );
+}
+
+function Labels(props: { labels: readonly SeriesLabel[]; plot: Plot; label: NonNullable<ChartProps['label']> }) {
+  return (
+    <For each={props.labels}>
+      {(l) => (
+        <Pin x={l.at[0]} y={l.at[1]} w={props.plot.w} h={props.plot.h}>
+          {props.label(l.key, l.text)}
+        </Pin>
+      )}
+    </For>
+  );
+}
 
 function Axes(props: {
   plot: Plot;
-  ymax: number;
-  ystep: number;
+  y: Axis;
   sy: (v: number) => number;
   xticks: readonly { v: number | string; x: number }[];
-  unit?: string;
   xUnit?: string;
   compact?: boolean;
 }) {
   const p = () => props.plot;
   return (
     <g class="tnum" font-size="13" font-weight="500" fill="var(--muted)">
-      <For each={ticks(props.ymax, props.ystep)}>
+      <For each={ticks(props.y.max, props.y.step)}>
         {(v) => (
           <>
             <line
@@ -277,9 +316,9 @@ function Axes(props: {
             </text>
           )}
         </For>
-        <Show when={props.unit}>
-          <text x={4} y={props.sy(props.ymax) - 14} font-size="12.5">
-            {props.unit}
+        <Show when={props.y.unit}>
+          <text x={4} y={props.sy(props.y.max) - 14} font-size="12.5">
+            {props.y.unit}
           </text>
         </Show>
         <Show when={props.xUnit}>
@@ -309,15 +348,8 @@ function Leader(props: { from: [number, number]; to: [number, number]; active?: 
   );
 }
 
-/* ------------------------------------------------------------------------ */
-/* Stacked area                                                              */
-/* ------------------------------------------------------------------------ */
-
 function Area(props: ChartProps & { spec: AreaChart }) {
-  const plot = (): Plot =>
-    props.compact
-      ? { w: 380, h: 240, left: 4, right: 4, top: 8, bottom: 4 }
-      : { w: 380, h: 390, left: 38, right: 48, top: 64, bottom: 28 };
+  const plot = (): Plot => (props.compact ? COMPACT_PLOT : { w: 380, h: 390, left: 38, right: 48, top: 64, bottom: 28 });
   const geo = createMemo(() => {
     const p = plot();
     const xs = props.spec.x;
@@ -332,41 +364,23 @@ function Area(props: ChartProps & { spec: AreaChart }) {
       const bottom = xs.map((x, i) => `${sx(x).toFixed(2)},${sy(lo[i]).toFixed(2)}`).reverse();
       return { s, lo, hi, points: [...top, ...bottom].join(' ') };
     });
-    const labels = layers.map(({ s, lo, hi }) => {
-      const pos = props.spec.labels?.[s.key] ?? {
-        at: xs[Math.floor(xs.length * 0.7)],
-      };
-      const mid = (sampleAt(xs, lo, pos.at) + sampleAt(xs, hi, pos.at)) / 2;
-      const anchor: [number, number] = [sx(pos.at), sy(mid)];
-      const at: [number, number] = pos.to ? [sx(pos.to[0]), sy(pos.to[1])] : anchor;
-      return {
-        key: s.key,
-        text: answerText(s.label),
-        anchor,
-        at,
-        callout: !!pos.to,
-      };
-    });
+    // Unplaced labels sit mid-band, 70% along.
+    const labels = seriesLabels(props.spec.series, props.spec.labels, xs[Math.floor(xs.length * 0.7)], sx, sy, (i, x) =>
+      (sampleAt(xs, layers[i].lo, x) + sampleAt(xs, layers[i].hi, x)) / 2,
+    );
     return { sx, sy, layers, labels };
   });
-  const dim = (key: string) => (props.focus && props.focus !== key ? 0.55 : 1);
   return (
     <Frame
       w={plot().w}
       h={plot().h}
-      class={props.class}
       svg={
         <>
           <Axes
             plot={plot()}
-            ymax={props.spec.y.max}
-            ystep={props.spec.y.step}
+            y={props.spec.y}
             sy={geo().sy}
-            xticks={(props.spec.xTicks ?? []).map((v) => ({
-              v,
-              x: geo().sx(v),
-            }))}
-            unit={props.spec.y.unit}
+            xticks={(props.spec.xTicks ?? []).map((v) => ({ v, x: geo().sx(v) }))}
             xUnit={props.spec.xUnit}
             compact={props.compact}
           />
@@ -376,7 +390,7 @@ function Area(props: ChartProps & { spec: AreaChart }) {
                 points={l.points}
                 style={{
                   fill: seriesColor(l.s.color),
-                  opacity: dim(l.s.key),
+                  opacity: props.focus && props.focus !== l.s.key ? DIMMED : 1,
                   transition: 'opacity 200ms ease',
                 }}
                 stroke="var(--surface)"
@@ -386,35 +400,20 @@ function Area(props: ChartProps & { spec: AreaChart }) {
             )}
           </For>
           <Show when={!props.compact && props.label}>
-            <For each={geo().labels.filter((l) => l.callout)}>
-              {(l) => <Leader from={l.at} to={l.anchor} active={props.focus === l.key} />}
-            </For>
+            <Leaders labels={geo().labels} focus={props.focus} />
           </Show>
         </>
       }
     >
-      <Show when={props.label && !props.compact}>
-        <For each={geo().labels}>
-          {(l) => (
-            <Pin x={l.at[0]} y={l.at[1]} w={plot().w} h={plot().h}>
-              {props.label!(l.key, l.text)}
-            </Pin>
-          )}
-        </For>
+      <Show when={!props.compact && props.label}>
+        <Labels labels={geo().labels} plot={plot()} label={props.label!} />
       </Show>
     </Frame>
   );
 }
 
-/* ------------------------------------------------------------------------ */
-/* Lines                                                                     */
-/* ------------------------------------------------------------------------ */
-
 function Line(props: ChartProps & { spec: LineChart }) {
-  const plot = (): Plot =>
-    props.compact
-      ? { w: 380, h: 240, left: 4, right: 4, top: 8, bottom: 4 }
-      : { w: 380, h: 380, left: 34, right: 48, top: 22, bottom: 28 };
+  const plot = (): Plot => (props.compact ? COMPACT_PLOT : { w: 380, h: 380, left: 34, right: 48, top: 22, bottom: 28 });
   const geo = createMemo(() => {
     const p = plot();
     const xs = props.spec.x;
@@ -424,46 +423,27 @@ function Line(props: ChartProps & { spec: LineChart }) {
       s,
       d: monotonePath(xs.map((x, i) => [sx(x), sy(s.values[i])] as [number, number])),
     }));
-    const labels = props.spec.series.map((s) => {
-      const pos = props.spec.labels?.[s.key] ?? {
-        at: xs[Math.floor(xs.length * 0.6)],
-      };
-      const anchor: [number, number] = [sx(pos.at), sy(sampleAt(xs, s.values, pos.at))];
-      const at: [number, number] = pos.to ? [sx(pos.to[0]), sy(pos.to[1])] : anchor;
-      return {
-        key: s.key,
-        text: answerText(s.label),
-        anchor,
-        at,
-        callout: !!pos.to,
-      };
-    });
+    const labels = seriesLabels(props.spec.series, props.spec.labels, xs[Math.floor(xs.length * 0.6)], sx, sy, (i, x) =>
+      sampleAt(xs, props.spec.series[i].values, x),
+    );
     return { sx, sy, lines, labels };
   });
   return (
     <Frame
       w={plot().w}
       h={plot().h}
-      class={props.class}
       svg={
         <>
           <Axes
             plot={plot()}
-            ymax={props.spec.y.max}
-            ystep={props.spec.y.step}
+            y={props.spec.y}
             sy={geo().sy}
-            xticks={(props.spec.xTicks ?? []).map((v) => ({
-              v,
-              x: geo().sx(v),
-            }))}
-            unit={props.spec.y.unit}
+            xticks={(props.spec.xTicks ?? []).map((v) => ({ v, x: geo().sx(v) }))}
             xUnit={props.spec.xUnit}
             compact={props.compact}
           />
           <Show when={!props.compact && props.label}>
-            <For each={geo().labels.filter((l) => l.callout)}>
-              {(l) => <Leader from={l.at} to={l.anchor} active={props.focus === l.key} />}
-            </For>
+            <Leaders labels={geo().labels} focus={props.focus} />
           </Show>
           <For each={geo().lines}>
             {(l) => (
@@ -475,7 +455,7 @@ function Line(props: ChartProps & { spec: LineChart }) {
                 style={{
                   stroke: seriesColor(l.s.color),
                   'stroke-width': props.focus === l.s.key ? '4' : props.compact ? '5' : '2.6',
-                  opacity: props.focus && props.focus !== l.s.key ? 0.4 : 1,
+                  opacity: props.focus && props.focus !== l.s.key ? DIMMED : 1,
                   transition: 'opacity 200ms ease, stroke-width 200ms ease',
                 }}
               />
@@ -484,22 +464,12 @@ function Line(props: ChartProps & { spec: LineChart }) {
         </>
       }
     >
-      <Show when={props.label && !props.compact}>
-        <For each={geo().labels}>
-          {(l) => (
-            <Pin x={l.at[0]} y={l.at[1]} w={plot().w} h={plot().h}>
-              {props.label!(l.key, l.text)}
-            </Pin>
-          )}
-        </For>
+      <Show when={!props.compact && props.label}>
+        <Labels labels={geo().labels} plot={plot()} label={props.label!} />
       </Show>
     </Frame>
   );
 }
-
-/* ------------------------------------------------------------------------ */
-/* Stacked bars with legend                                                  */
-/* ------------------------------------------------------------------------ */
 
 function Bar(props: ChartProps & { spec: BarChart }) {
   const [em, setEm] = createSignal(15);
@@ -511,9 +481,9 @@ function Bar(props: ChartProps & { spec: BarChart }) {
   });
   const PLOT_H = 290;
   const plot = (): Plot => {
-    if (props.compact) return { w: 380, h: 240, left: 4, right: 4, top: 8, bottom: 4 };
-    // Room under the axis for the year labels and the legend rows (a blank pill is ~2.3em).
-    const bottom = props.label ? Math.round(34 + legend().rows * 2.75 * em()) : 30;
+    if (props.compact) return COMPACT_PLOT;
+    // Room under the axis for the year labels and the legend rows.
+    const bottom = props.label ? Math.round(34 + legend().rows * BLANK_EM.row * em()) : 30;
     return { w: 380, h: PLOT_H + 26 + bottom, left: 38, right: 34, top: 26, bottom };
   };
   const geo = createMemo(() => {
@@ -539,17 +509,14 @@ function Bar(props: ChartProps & { spec: BarChart }) {
     <Frame
       w={plot().w}
       h={plot().h}
-      class={props.class}
       onEm={setEm}
       svg={
         <>
           <Axes
             plot={plot()}
-            ymax={props.spec.y.max}
-            ystep={props.spec.y.step}
+            y={props.spec.y}
             sy={geo().sy}
             xticks={geo().bars.map((b) => ({ v: b.c, x: b.cx }))}
-            unit={props.spec.y.unit}
             xUnit={props.spec.xUnit}
             compact={props.compact}
           />
@@ -567,7 +534,7 @@ function Bar(props: ChartProps & { spec: BarChart }) {
                     stroke-width="1.5"
                     style={{
                       fill: seriesColor(s().color),
-                      opacity: props.focus && props.focus !== s().key ? 0.4 : 1,
+                      opacity: props.focus && props.focus !== s().key ? DIMMED : 1,
                       transition: 'opacity 200ms ease',
                     }}
                   />

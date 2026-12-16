@@ -1,18 +1,14 @@
-/**
- * Session queue: shuffle, re-ask missed cards at the end, score first tries.
- * Plain TypeScript; the Player mirrors it into signals.
- */
+/** Session queue: shuffle, re-ask missed cards at the end, score first tries. */
 
 export interface SessionResult {
-  /** Cards answered with no miss and no reveal on the first try. */
   perfect: number;
   total: number;
-  /** Indices into the original card list that were missed on the first try. */
+  /** Card indices missed on the first try. */
   missed: number[];
   ms: number;
 }
 
-/** Small seeded PRNG so tests and "retry" are deterministic when needed. */
+/** Seeded PRNG, for content generated at build time and for tests. */
 export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -33,29 +29,26 @@ export function shuffle<T>(items: readonly T[], rand: () => number = Math.random
   return a;
 }
 
+const MAX_RETRIES = 2;
+
 export class Session {
-  readonly count: number;
   private queue: number[];
   private pos = 0;
   private first = new Map<number, boolean>();
   private retries = new Map<number, number>();
-  private readonly maxRetries: number;
   private readonly started = Date.now();
   private finishedAt = 0;
 
-  constructor(count: number, opts: { order?: number[]; shuffle?: boolean; rand?: () => number; maxRetries?: number } = {}) {
-    this.count = count;
-    const base = opts.order ?? Array.from({ length: count }, (_, i) => i);
-    this.queue = opts.shuffle ? shuffle(base, opts.rand) : [...base];
-    this.maxRetries = opts.maxRetries ?? 2;
+  constructor(count: number, opts: { shuffle?: boolean; rand?: () => number } = {}) {
+    const base = Array.from({ length: count }, (_, i) => i);
+    this.queue = opts.shuffle ? shuffle(base, opts.rand) : base;
   }
 
-  /** Index (into the card list) of the card on screen, or null when finished. */
+  /** Card index on screen, or null when finished. */
   get current(): number | null {
     return this.pos < this.queue.length ? this.queue[this.pos] : null;
   }
 
-  /** The card after the current one, so the Player can prepare (e.g. focus the input). */
   get next(): number | null {
     return this.pos + 1 < this.queue.length ? this.queue[this.pos + 1] : null;
   }
@@ -72,19 +65,17 @@ export class Session {
     return this.pos >= this.queue.length;
   }
 
-  /** Is the current card a retry of one missed earlier? */
   get isRetry(): boolean {
     const c = this.current;
     return c !== null && this.first.has(c);
   }
 
-  /** Report the current card's outcome and advance. Missed cards are queued again. */
-  complete(perfect: boolean, appendRetry = true): void {
+  /** Records the current card's outcome and advances; a miss is asked again, at most MAX_RETRIES times. */
+  complete(perfect: boolean): void {
     const idx = this.current;
     if (idx === null) return;
     if (!this.first.has(idx)) this.first.set(idx, perfect);
-    // A retry that is also missed gets re-queued once more, up to maxRetries.
-    if (!perfect && appendRetry && (this.retries.get(idx) ?? 0) < this.maxRetries) {
+    if (!perfect && (this.retries.get(idx) ?? 0) < MAX_RETRIES) {
       this.retries.set(idx, (this.retries.get(idx) ?? 0) + 1);
       this.queue.push(idx);
     }

@@ -1,13 +1,12 @@
 /**
- * Card kinds. Each kind has a view and, if it uses the keyboard, a `typing`
- * function that lists its blanks. To add a kind: add its type in types.ts, a
- * builder in define.ts, and an entry here.
+ * Card kinds. To add one: its type in types.ts, a builder in define.ts, and an
+ * entry here.
  */
 import type { Component } from 'solid-js';
 import type { Answer } from '../answers';
-import { parseCloze } from '../define';
-import type { CardDef, CardKind, ChartCard, ClozeCard, StudySettings, TypeCard } from '../types';
-import type { BlankSpec, FillMode } from '../typing';
+import { chartEntries, isRank, parseCloze } from '../define';
+import type { CardDef, CardKind, FillMode, StudySettings } from '../types';
+import type { BlankSpec } from '../typing';
 import { ChartCardView, ClozeCardView, TypeCardView } from './typed';
 import { McqCardView } from './McqCard';
 import { FlashCardView } from './FlashCard';
@@ -15,9 +14,9 @@ import { FlashCardView } from './FlashCard';
 export interface CardViewProps<C extends CardDef = CardDef> {
   card: C;
   settings: StudySettings;
-  /** Non-typing cards report their outcome here. */
+  /** Cards without blanks report their outcome here. */
   done: (perfect: boolean) => void;
-  /** Call synchronously from the tap that finishes a card (keeps the keyboard ready for the next one). */
+  /** Call synchronously from the tap that finishes a card, so the keyboard is ready for the next one. */
   prepareNext: () => void;
 }
 
@@ -28,71 +27,56 @@ export interface TypingPlan {
 
 interface KindDef<C extends CardDef> {
   view: Component<CardViewProps<C>>;
+  /** Small label above the prompt. */
+  tag: (card: C) => string;
+  /** Every answer the card accepts, for the app's vocabulary. */
+  answers: (card: C) => Answer[];
+  /** Cards answered by typing list their blanks. */
   typing?: (card: C, settings: StudySettings) => TypingPlan;
 }
 
 type Kinds = { [K in CardKind]: KindDef<Extract<CardDef, { kind: K }>> };
 
-function chartLabel(card: ChartCard, key: string) {
-  const c = card.chart;
-  if (c.type === 'donut') return c.slices.find((s) => s.key === key)?.label;
-  return c.series.find((s) => s.key === key)?.label;
-}
+const clozeBlanks = (text: string) => parseCloze(text).flatMap((p) => ('blank' in p ? [{ id: p.blank, answer: p.answer }] : []));
 
-export const kinds: Kinds = {
+const kinds: Kinds = {
   chart: {
     view: ChartCardView,
+    tag: (card) => (isRank(card) ? '순위' : '빈칸 채우기'),
+    answers: (card) => chartEntries(card.chart).map((e) => e.label),
     typing(card, settings) {
-      const rankExact = card.fill === 'rank' && settings.rankOrder === 'exact';
-      const mode: FillMode = card.fill === 'rank' ? (rankExact ? 'sequence' : 'any') : card.fill;
+      const exact = isRank(card) && settings.rankOrder === 'exact';
+      const labels = new Map(chartEntries(card.chart).map((e) => [e.key, e.label]));
       return {
-        mode,
+        mode: card.fill === 'rank' ? (exact ? 'sequence' : 'any') : card.fill,
         blanks: card.blanks.map((key, i) => ({
           id: key,
-          answer: chartLabel(card, key) ?? key,
-          placeholder: rankExact ? `${i + 1}위` : undefined,
+          answer: labels.get(key) ?? key,
+          placeholder: exact ? `${i + 1}위` : undefined,
         })),
       };
     },
   },
   type: {
     view: TypeCardView,
-    typing: (card: TypeCard) => ({ mode: 'sequence', blanks: [{ id: 'answer', answer: card.answer }] }),
+    tag: () => '주관식',
+    answers: (card) => [card.answer],
+    typing: (card) => ({ mode: 'sequence', blanks: [{ id: 'answer', answer: card.answer }] }),
   },
   cloze: {
     view: ClozeCardView,
-    typing: (card: ClozeCard) => ({
-      mode: card.fill ?? 'sequence',
-      blanks: parseCloze(card.text).flatMap((p) => ('blank' in p ? [{ id: p.blank, answer: p.answer }] : [])),
-    }),
+    tag: () => '빈칸 채우기',
+    answers: (card) => clozeBlanks(card.text).map((b) => b.answer),
+    typing: (card) => ({ mode: card.fill ?? 'sequence', blanks: clozeBlanks(card.text) }),
   },
-  mcq: { view: McqCardView },
-  flash: { view: FlashCardView },
+  mcq: { view: McqCardView, tag: () => '객관식', answers: (card) => [...card.options] },
+  flash: { view: FlashCardView, tag: () => '뒤집기 카드', answers: () => [] },
 };
 
-export function typingPlan(card: CardDef, settings: StudySettings): TypingPlan | null {
-  const k = kinds[card.kind] as KindDef<CardDef>;
-  return k.typing ? k.typing(card, settings) : null;
-}
+const kind = (card: CardDef) => kinds[card.kind] as unknown as KindDef<CardDef>;
 
-export function cardView(card: CardDef): Component<CardViewProps> {
-  return kinds[card.kind].view as Component<CardViewProps>;
-}
-
-/** Every answer a card accepts, with aliases (used to build the app vocabulary). */
-export function cardAnswers(card: CardDef): Answer[] {
-  switch (card.kind) {
-    case 'chart': {
-      const c = card.chart;
-      return c.type === 'donut' ? c.slices.map((s) => s.label) : c.series.map((s) => s.label);
-    }
-    case 'type':
-      return [card.answer];
-    case 'cloze':
-      return parseCloze(card.text).flatMap((p) => ('blank' in p ? [p.answer] : []));
-    case 'mcq':
-      return [...card.options];
-    case 'flash':
-      return [];
-  }
-}
+export const typingPlan = (card: CardDef, settings: StudySettings): TypingPlan | null =>
+  kind(card).typing?.(card, settings) ?? null;
+export const cardView = (card: CardDef) => kind(card).view;
+export const cardTag = (card: CardDef) => kind(card).tag(card);
+export const cardAnswers = (card: CardDef) => kind(card).answers(card);

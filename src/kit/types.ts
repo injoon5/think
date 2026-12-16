@@ -1,33 +1,28 @@
 import type { Answer } from './answers';
-import type { FillMode } from './typing';
 
-/* ------------------------------------------------------------------------ */
-/* Colors                                                                    */
-/* ------------------------------------------------------------------------ */
-
-/** App accent. Drives buttons, the progress bar, active blanks and tinted icons. */
 export type Accent = 'blue' | 'teal' | 'yellow' | 'violet' | 'orange' | 'mint' | 'sky' | 'pink';
 
-/** Named series colors (theme-aware CSS variables `--c-<name>`), or any CSS color. */
-export type SeriesColor = 'blue' | 'amber' | 'slate' | 'pink' | 'teal' | 'coral' | 'green' | 'violet' | 'sand' | (string & {});
+/** Named colors are defined for light and dark in styles.css as `--c-<name>`. */
+export const SERIES_COLORS = ['blue', 'amber', 'slate', 'pink', 'teal', 'coral', 'green', 'violet', 'sand'] as const;
+export type SeriesColor = (typeof SERIES_COLORS)[number] | (string & {});
 
-/* ------------------------------------------------------------------------ */
-/* Charts (plain data; rendered by src/kit/charts)                           */
-/* ------------------------------------------------------------------------ */
+/** `sequence`: one active blank at a time, tap to switch. `any`: in any order. */
+export type FillMode = 'sequence' | 'any';
+
+/* Charts */
 
 export interface Series {
-  /** Stable id, used as the blank id. Defaults to the label text. */
+  /** Blank id. */
   key: string;
-  /** What the label says, and the answer when it is blanked. */
   label: Answer;
   color: SeriesColor;
   values: readonly number[];
 }
 
 /**
- * Where a series label sits. `at` is the x value the label points at.
- * Without `to`, area labels sit inside their band and line labels sit on the line.
- * With `to: [x, y]` (data coordinates), the label is placed there with a leader line.
+ * `at` is the x value the label points at. Without `to`, area labels sit inside
+ * their band and line labels on the line; with `to: [x, y]` (data coordinates)
+ * the label sits there with a leader line.
  */
 export interface LabelPos {
   at: number;
@@ -39,15 +34,12 @@ export interface Axis {
   step: number;
   /** Shown above the axis, e.g. "(엑사줄)". */
   unit?: string;
-  /** Format tick values; default is the number itself. */
-  suffix?: string;
 }
 
 export interface AreaChart {
   type: 'area';
-  /** x values (years), ascending. */
   x: readonly number[];
-  /** Stacked bottom → top. */
+  /** Stacked bottom to top. */
   series: readonly Series[];
   y: Axis;
   xTicks?: readonly number[];
@@ -68,7 +60,7 @@ export interface LineChart {
 export interface BarChart {
   type: 'bar';
   categories: readonly (string | number)[];
-  /** Stacked bottom → top. Labels are shown as a legend under the chart. */
+  /** Stacked bottom to top; labels form the legend. */
   series: readonly Series[];
   y: Axis;
   xUnit?: string;
@@ -78,43 +70,31 @@ export interface Slice {
   key: string;
   label: Answer;
   value: number;
-  /** "기타": drawn dotted, never ranked. */
+  /** 기타: drawn grey, never ranked or blanked by default. */
   other?: boolean;
 }
 
 export interface DonutChart {
   type: 'donut';
-  /** Text in the hole, e.g. "생산량". */
+  /** Text in the hole. */
   center?: string;
   /** Clockwise from 12 o'clock, in textbook order. */
   slices: readonly Slice[];
-  /** Show slice values (%). Default true. */
-  values?: boolean;
-  unit?: string;
 }
 
 export type ChartSpec = AreaChart | LineChart | BarChart | DonutChart;
 
-/* ------------------------------------------------------------------------ */
-/* Cards                                                                     */
-/* ------------------------------------------------------------------------ */
+/* Cards */
 
 interface CardBase {
   id: string;
-  /** Main question line. */
   prompt: string;
-  /** Smaller line under the prompt. */
   hint?: string;
-  /** Source caption under the visual, e.g. "EI, 2023년". */
+  /** Kept with the data; not shown. */
   source?: string;
 }
 
-/**
- * A chart with some labels blanked.
- * fill: "sequence" = one active blank at a time (tap to switch);
- *       "any" = type the blanks in any order;
- *       "rank" = follows the user's 순위 setting (sequence with 1위/2위 placeholders, or any).
- */
+/** `rank` follows the user's 순서 setting: sequence with 1위/2위 placeholders, or any. */
 export interface ChartCard extends CardBase {
   kind: 'chart';
   chart: ChartSpec;
@@ -127,7 +107,6 @@ export interface McqCard extends CardBase {
   options: readonly string[];
   /** Index into options. */
   answer: number;
-  /** Optional visual above the options. */
   chart?: ChartSpec;
 }
 
@@ -143,7 +122,7 @@ export interface FlashCard extends CardBase {
   detail?: string;
 }
 
-/** Text with inline blanks: "산업 혁명 시기부터 [[증기 기관]]의 연료로 이용". Aliases: [[호주|오스트레일리아]]... first is canonical. */
+/** Blanks are `[[answer]]` or `[[answer|alias]]`. */
 export interface ClozeCard extends CardBase {
   kind: 'cloze';
   text: string;
@@ -153,9 +132,7 @@ export interface ClozeCard extends CardBase {
 export type CardDef = ChartCard | McqCard | TypeCard | FlashCard | ClozeCard;
 export type CardKind = CardDef['kind'];
 
-/* ------------------------------------------------------------------------ */
-/* Apps                                                                      */
-/* ------------------------------------------------------------------------ */
+/* Apps */
 
 export interface ChapterDef {
   id: string;
@@ -167,26 +144,30 @@ export interface ChapterDef {
 }
 
 export interface AppDef {
-  /** URL segment: think.ij5.dev/<slug>. Lowercase, dashes. */
+  /** URL segment. Lowercase, dashes. */
   slug: string;
   title: string;
-  /** Small label above the title, e.g. "통합사회2". */
+  /** Small label above the title. */
   subject?: string;
   description?: string;
   accent: Accent;
   chapters: readonly ChapterDef[];
-  /** Extra accepted spellings for this app: { canonical: [alias, ...] }. */
+  /** Extra accepted spellings: { canonical: [alias, ...] }. */
   aliases?: Readonly<Record<string, readonly string[]>>;
   /** Chart drawn small on the home tile. */
   preview?: ChartSpec;
-  /** Sort order on the home screen (lower first). */
+  /** Home screen order, lower first. */
   order?: number;
   /** Only listed in `pnpm dev`. */
   draft?: boolean;
 }
 
-/** User settings that cards can depend on. */
+/** A card as authored: `defineApp` assigns `<chapter>-<n>` when `id` is left out. */
+export type CardDraft = CardDef extends infer C ? (C extends CardDef ? Omit<C, 'id'> & { id?: string } : never) : never;
+export type ChapterDraft = Omit<ChapterDef, 'cards'> & { cards: readonly CardDraft[] };
+export type AppDraft = Omit<AppDef, 'chapters'> & { chapters: readonly ChapterDraft[] };
+
 export interface StudySettings {
-  /** How "rank" blanks are filled. */
+  /** How rank blanks are filled. */
   rankOrder: 'exact' | 'any';
 }

@@ -1,5 +1,5 @@
-import { type AreaChart, type BarChart, type LineChart, card, chapter, defineApp, mulberry32, shuffle } from '../../kit';
-import type { CardDef, Series, SeriesColor } from '../../kit';
+import { type AreaChart, type BarChart, type LineChart, card, defineApp, mulberry32, shuffle, topSlices } from '../../kit';
+import type { CardDraft, Series, SeriesColor } from '../../kit';
 import { type Fuel, consumption } from './ei-data';
 import { type ShareSet, allShares, coal, gas, oil, renewables } from './shares';
 
@@ -85,13 +85,11 @@ export const barChart: BarChart = {
 /* Multiple choice, generated from the same share data                       */
 /* ------------------------------------------------------------------------ */
 
-const ranked = (s: ShareSet) =>
-  [...s.chart.slices].filter((x) => !x.other).sort((a, b) => b.value - a.value).map((x) => x.key);
 const title = (s: ShareSet) => `${s.resource} ${s.metric}`;
 
-function topOneCard(s: ShareSet, rand: () => number): CardDef {
-  const order = ranked(s);
-  const others = allShares.flatMap((o) => (o.id === s.id ? [] : ranked(o)));
+function topOneCard(s: ShareSet, rand: () => number): CardDraft {
+  const order = topSlices(s.chart);
+  const others = allShares.flatMap((o) => (o.id === s.id ? [] : topSlices(o.chart)));
   const pool = [...new Set([...order.slice(1, 3), ...shuffle(others, rand)])].filter((c) => c !== order[0]);
   return card.mcq({
     id: `top1-${s.id}`,
@@ -118,7 +116,7 @@ export default defineApp({
   order: 1,
   preview: coal[0].chart,
   chapters: [
-    chapter({
+    {
       id: 'trend',
       title: '에너지 소비 추이',
       description: '그래프 빈칸에 에너지원 입력하기',
@@ -145,21 +143,21 @@ export default defineApp({
           chart: barChart,
         }),
       ],
-    }),
-    chapter({ id: 'coal', title: '석탄', description: '생산, 수출, 수입, 소비 상위 국가', cards: rankCards(coal) }),
-    chapter({ id: 'oil', title: '석유', description: '생산, 수출, 수입, 소비 상위 국가', cards: rankCards(oil) }),
-    chapter({ id: 'gas', title: '천연가스', description: '생산, 수출, 수입, 소비 상위 국가', cards: rankCards(gas) }),
-    chapter({
+    },
+    { id: 'coal', title: '석탄', description: '생산, 수출, 수입, 소비 상위 국가', cards: rankCards(coal) },
+    { id: 'oil', title: '석유', description: '생산, 수출, 수입, 소비 상위 국가', cards: rankCards(oil) },
+    { id: 'gas', title: '천연가스', description: '생산, 수출, 수입, 소비 상위 국가', cards: rankCards(gas) },
+    {
       id: 'renewables',
       title: '신재생 에너지',
       description: '수력, 풍력, 태양광, 지열 발전 상위 국가',
       cards: rankCards(renewables),
-    }),
-    chapter({
+    },
+    {
       id: 'top1',
       title: '1위 국가 고르기',
       description: '자원별 1위 국가를 보기에서 고르기',
       cards: allShares.map((s) => topOneCard(s, rand)),
-    }),
+    },
   ],
 });

@@ -1,17 +1,13 @@
 /**
  * The typing engine behind every fill-in-the-blank card.
  *
- * One <input> feeds the whole session (so the phone keyboard never closes).
- * The engine never edits that input. It keeps a "consumed" offset into the
- * raw value, so text typed after an accepted answer becomes the next attempt,
- * even while the Korean IME is still composing the last syllable.
- *
- * Plain TypeScript with no Solid dependency, so it can be unit-tested. The Player
- * mirrors `snapshot()` into a signal after every call.
+ * One <input> feeds the whole session, and the engine never edits it. It keeps
+ * a "consumed" offset into the raw value, so text typed after an accepted
+ * answer becomes the next attempt, even while the Korean IME is still
+ * composing the last syllable.
  */
-import { type Answer, Vocab, acceptedForms, answerText, leakedJamo, normalize } from './answers';
-
-export type FillMode = 'sequence' | 'any';
+import { type Answer, Vocab, answerText, leakedJamo, normalize } from './answers';
+import type { FillMode } from './types';
 
 export interface BlankSpec {
   /** Stable id; charts look slots up by this. */
@@ -35,7 +31,13 @@ export interface WrongInfo {
   /** miss: just wrong. order: right answer, wrong slot. dup: already filled. */
   reason: 'miss' | 'order' | 'dup';
   text: string;
-  n: number;
+}
+
+/** The input as an engine has read it; handed to the next card's engine. */
+export interface InputState {
+  raw: string;
+  consumed: number;
+  consumedText: string;
 }
 
 export interface TypingSnapshot {
@@ -43,11 +45,9 @@ export interface TypingSnapshot {
   order: string[];
   active: string | null;
   attempt: string;
-  pending: string | null;
   done: boolean;
   misses: number;
   reveals: number;
-  wrong: WrongInfo | null;
   lastFilled: string | null;
 }
 
@@ -59,12 +59,12 @@ export type TypingEvent =
   | { type: 'wrong'; info: WrongInfo };
 
 /** How long a correct attempt waits when it could still grow into a longer known term. */
-export const PENDING_DELAY = 650;
-/** How long a finished-looking wrong term sits before it counts as a miss. */
-export const SUSPECT_DELAY = 900;
+const PENDING_DELAY = 650;
+/** How long a whole wrong word sits before it counts as a miss. */
+const SUSPECT_DELAY = 900;
 
 export class TypingEngine {
-  readonly mode: FillMode;
+  private readonly mode: FillMode;
   private readonly accept = new Map<string, string[]>();
   private readonly vocab: Vocab;
   private slots: Record<string, SlotState> = {};
@@ -77,16 +77,14 @@ export class TypingEngine {
   private pending: string | null = null;
   private misses = 0;
   private reveals = 0;
-  private wrong: WrongInfo | null = null;
-  private wrongCount = 0;
   private lastFilled: string | null = null;
 
-  constructor(blanks: readonly BlankSpec[], mode: FillMode, vocab: Vocab, aliases: Record<string, readonly string[]> = {}) {
+  constructor(blanks: readonly BlankSpec[], mode: FillMode, vocab: Vocab) {
     this.mode = mode;
     this.vocab = vocab;
     this.order = blanks.map((b) => b.id);
     for (const b of blanks) {
-      this.accept.set(b.id, acceptedForms(b.answer, aliases));
+      this.accept.set(b.id, vocab.accepted(b.answer));
       this.slots[b.id] = {
         id: b.id,
         answer: answerText(b.answer),
@@ -109,38 +107,36 @@ export class TypingEngine {
       order: [...this.order],
       active: this.active,
       attempt: this.attempt,
-      pending: this.pending,
       done: this.done,
       misses: this.misses,
       reveals: this.reveals,
-      wrong: this.wrong && { ...this.wrong },
       lastFilled: this.lastFilled,
     };
   }
 
-  /** Input state to pass to the next card's engine (text typed early carries over). */
-  handoff(): { raw: string; consumed: number; consumedText: string } {
+  /** Text typed after this card's last answer carries over to the next card. */
+  handoff(): InputState {
     return { raw: this.raw, consumed: this.consumed, consumedText: this.consumedText };
   }
 
   /**
-   * Input state for an engine that starts with no handoff: whatever the input still
-   * holds is left over from an earlier card (e.g. a syllable that was mid-composition
-   * when the input could not be cleared), so all of it counts as consumed.
+   * For an engine that starts with no handoff: whatever the input still holds
+   * is left from an earlier card (a syllable mid-composition when it could not
+   * be cleared), so all of it counts as consumed.
    */
-  static leftover(value: string): { raw: string; consumed: number; consumedText: string } {
+  static leftover(value: string): InputState {
     return { raw: value, consumed: value.length, consumedText: value };
   }
 
-  /** Continue from a previous engine's input state, then evaluate what is already typed. */
-  resume(h: { raw: string; consumed: number; consumedText: string }): TypingEvent {
+  /** Continues from earlier input, then evaluates what is already typed. */
+  resume(h: InputState): TypingEvent {
     this.raw = h.raw;
     this.consumed = h.consumed;
     this.consumedText = h.consumedText;
     return this.input(h.raw);
   }
 
-  /** Feed the full current value of the input. */
+  /** Takes the input's whole current value. */
   input(raw: string): TypingEvent {
     this.raw = raw;
     if (raw.length < this.consumed) {
@@ -165,13 +161,13 @@ export class TypingEngine {
     return this.evaluate(false);
   }
 
-  /** Enter / 확인. */
+  /** Enter. */
   submit(): TypingEvent {
     if (this.done) return { type: 'idle' };
     return this.evaluate(true);
   }
 
-  /** Called by the Player when a pending match's delay has passed with no new input. */
+  /** A pending match's delay passed with no new input. */
   commitPending(): TypingEvent {
     if (!this.pending) return { type: 'idle' };
     const id = this.pending;
@@ -179,14 +175,14 @@ export class TypingEngine {
     return this.fill(id);
   }
 
-  /** Called by the Player when a suspect attempt has sat idle. */
+  /** A suspect attempt's delay passed with no new input. */
   commitSuspect(): TypingEvent {
     const ev = this.evaluate(false);
     if (ev.type !== 'suspect') return ev;
     return this.miss(normalize(this.attempt));
   }
 
-  /** Show the answer for the active (or next) slot. The user still types it to move on. */
+  /** Shows the answer of the active (or next) slot. The learner still types it to move on. */
   reveal(): string | null {
     if (this.done) return null;
     const target =
@@ -199,7 +195,7 @@ export class TypingEngine {
     return target;
   }
 
-  /** Tap on a slot. Only meaningful in sequence mode. */
+  /** A tap on a slot. */
   activate(id: string): TypingEvent {
     if (!this.slots[id] || this.slots[id].filled) return { type: 'idle' };
     this.active = id;
@@ -207,10 +203,7 @@ export class TypingEngine {
     return this.evaluate(false);
   }
 
-  /**
-   * The Player calls this when the IME is idle; it returns what the input's value
-   * should become (only the current attempt). After this, raw === attempt.
-   */
+  /** Call while the IME is idle: returns what the input's value should become (only the attempt). */
   rebase(): string {
     this.raw = this.attempt;
     this.consumed = 0;
@@ -290,7 +283,6 @@ export class TypingEngine {
       if (id) this.slots[id].misses++;
     }
     this.consumeAttempt();
-    this.wrong = { id, reason, text, n: ++this.wrongCount };
-    return { type: 'wrong', info: this.wrong };
+    return { type: 'wrong', info: { id, reason, text } };
   }
 }

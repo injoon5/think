@@ -26,7 +26,7 @@ from `defineApp`. The registry picks it up by glob; nothing else to wire.
 Copy `src/apps/kit-demo/index.ts` (one card of every kind) as a starting point.
 
 ```ts
-import { card, chapter, defineApp, donut } from '../../kit';
+import { card, defineApp, donut } from '../../kit';
 
 export default defineApp({
   slug: 'energy', // URL segment; not "preview"
@@ -34,13 +34,13 @@ export default defineApp({
   title: '에너지 자원',
   accent: 'blue', // blue | teal | mint | sky | violet | pink | orange | yellow
   chapters: [
-    chapter({
-      id: 'coal', // URL segment, unique in the app
+    {
+      id: 'coal', // URL segment, unique in the app; not "all", no "+"
       title: '석탄',
       cards: [
         card.rank({ prompt: '석탄 생산량', source: 'EI, 2023년', chart: donut('생산량', [['중국', 51.9], ['인도', 9.3], ['기타', 38.8]]) }),
       ],
-    }),
+    },
   ],
 });
 ```
@@ -109,10 +109,12 @@ Prompts, hints, labels and feedback follow these rules:
 
 ## Layout of `src/`
 
-- `kit/`: the toolkit. `define.ts` (builders), `types.ts`, `answers.ts`,
-  `typing.ts` (typing engine), `session.ts` (queue, retries, score),
-  `store.ts` (localStorage), `charts/`, `cards/` (one view per kind), `ui/`
-  (Player, Summary, Slot, Camera, keyboard).
+- `kit/`: the toolkit. `define.ts` (builders, route rules), `types.ts`,
+  `answers.ts`, `typing.ts` (typing engine), `session.ts` (queue, retries,
+  score), `run.ts` (chapter selection, scoring), `store.ts` (localStorage),
+  `charts/`, `cards/` (one entry per kind: view, tag, answers, blanks), `ui/`
+  (Player, Summary, Slot, Camera, keyboard, `start.ts` for starting a run
+  from a tap).
 - `apps/`: one folder per mini app.
 - `routes/`: `/` home, `/:app` chapter list, `/:app/:chapter` player
   (`all` plays every chapter), `/preview/:app`.

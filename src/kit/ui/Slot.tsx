@@ -1,18 +1,21 @@
-/**
- * A blank. Reads its state from the Player's typing engine via TypingContext,
- * so any card can drop <Slot id="..."/> anywhere (inside charts, inline text…).
- */
+/** A blank. Any card can place <Slot id="..."/> anywhere: in a chart, in text. */
 import { Show, createContext, useContext } from 'solid-js';
 import type { TypingSnapshot } from '../typing';
 
+export interface Note {
+  text: string;
+  tone: 'wrong' | 'info';
+  /** Changes with every note, so the same text animates in again. */
+  n: number;
+}
+
 export interface TypingView {
   snap: () => TypingSnapshot | null;
-  /** Slot id currently flashing wrong (cleared after the shake). */
+  /** Slot that is shaking after a wrong attempt. */
   wrongFlash: () => string | null;
   activate: (id: string) => void;
-  /** Feedback for the last attempt or reveal; shown in place of the card's hint. */
-  note: () => { text: string; tone: 'wrong' | 'info'; n: number } | null;
-  /** Show the answer of the active blank (정답 보기). */
+  /** Feedback for the last attempt or reveal, shown in place of the hint. */
+  note: () => Note | null;
   reveal: () => void;
   canReveal: () => boolean;
 }
@@ -23,21 +26,32 @@ export function useTyping(): TypingView | null {
   return useContext(TypingContext);
 }
 
-/** Keep focus in the answer input when tapping UI inside the player. */
+/** A view that only shows `snap`: taps and reveals do nothing. */
+export const staticTyping = (snap: () => TypingSnapshot | null): TypingView => ({
+  snap,
+  wrongFlash: () => null,
+  activate: () => {},
+  note: () => null,
+  reveal: () => {},
+  canReveal: () => false,
+});
+
+export const blankSelector = (id: string) => `[data-blank="${CSS.escape(id)}"]`;
+
+/** Keeps focus (and the phone keyboard) on the answer input when a control is tapped. */
 export const keepFocus = (e: PointerEvent | MouseEvent) => e.preventDefault();
 
-export function Slot(props: { id: string; class?: string; fallback?: string }) {
+export function Slot(props: { id: string; class?: string }) {
   const t = useTyping();
   const slot = () => t?.snap()?.slots[props.id];
   const state = () => {
     const s = slot();
-    if (!s) return 'static';
-    if (s.filled) return 'filled';
+    if (s?.filled) return 'filled';
     return t?.snap()?.active === props.id ? 'active' : 'empty';
   };
   const attempt = () => t?.snap()?.attempt ?? '';
   return (
-    <Show when={slot()} fallback={<span class={['chart-label', props.class]}>{props.fallback}</span>}>
+    <Show when={slot()}>
       {(s) => (
         <span
           class={['slot', props.class]}
@@ -46,7 +60,7 @@ export function Slot(props: { id: string; class?: string; fallback?: string }) {
           data-just={t?.snap()?.lastFilled === props.id ? '' : undefined}
           data-wrong={t?.wrongFlash() === props.id ? '' : undefined}
           role="button"
-          aria-label={state() === 'filled' ? s().answer : `빈칸 ${s().placeholder ?? ''}`}
+          aria-label={state() === 'filled' ? s().answer : `빈칸 ${s().placeholder ?? ''}`.trim()}
           onPointerDown={keepFocus}
           onMouseDown={keepFocus}
           onClick={() => t?.activate(props.id)}

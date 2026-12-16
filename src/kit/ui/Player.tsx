@@ -1,40 +1,38 @@
 /**
- * Runs a study session: one card at a time, typing engine for blank cards,
- * retries for missed cards, and a summary at the end.
+ * Runs a study session, one card at a time, then the summary.
  *
- * Input flow: the app-wide <input> (keyboard.tsx) → TypingEngine → Slots.
- * The input is never unmounted or re-created, so the phone keyboard stays open
- * from the first card to the last. Typing a correct answer fills the blank and
- * moves on by itself; Enter / 확인 is only needed to give up on a wrong attempt.
+ * Typing flows from the app-wide <input> (keyboard.tsx) through a TypingEngine
+ * to the Slots. A correct answer fills its blank and moves on by itself; Enter
+ * only gives up on a wrong attempt.
  */
 import { useNavigate } from '@solidjs/router';
 import { Show, createMemo, createSignal, flush, onSettled, useContext } from 'solid-js';
 import { Dynamic } from '@solidjs/web';
 import { Vocab, josa } from '../answers';
-import { cardAnswers, cardView, typingPlan } from '../cards';
-import { ALL, type Run, buildRun, chapterCards, runScores, syncKeyboard, takeRun } from '../run';
+import { cardAnswers, cardTag, cardView, typingPlan } from '../cards';
+import { type Run, buildRun, runScores } from '../run';
 import { StudyContext } from '../store';
-import { TypingEngine, type TypingEvent } from '../typing';
+import { type InputState, TypingEngine, type TypingEvent } from '../typing';
 import type { AppDef, CardDef } from '../types';
 import { IconClose } from './icons';
 import { Roll } from './Roll';
 import { answerInput, blurAnswerInput, focusAnswerInput, lockPage } from './keyboard';
-import { TypingContext, keepFocus } from './Slot';
+import { type Note, TypingContext, keepFocus } from './Slot';
+import { syncKeyboard, takeRun } from './start';
+import { track } from '../analytics';
 import { Summary } from './Summary';
-
-interface Note {
-  text: string;
-  tone: 'wrong' | 'info';
-  n: number;
-}
 
 export function Player(props: { app: AppDef; chapter: string }) {
   const study = useContext(StudyContext)!;
   const navigate = useNavigate();
-  const exit = () => navigate(`/${props.app.slug}`);
+  const exit = () => {
+    const s = run().session;
+    if (!s.done) track('Leave run', { app: props.app.slug, chapter: props.chapter, at: s.position + 1, of: s.length });
+    navigate(`/${props.app.slug}`);
+  };
 
   const [run, setRun] = createSignal<Run>(() => takeRun(props.app.slug, props.chapter) ?? buildRun(props.app, props.chapter));
-  // Bumped when the session advances (new card) and on every typing change.
+  // Session and engine are plain objects: `tick` marks a session change, `ttick` a typing change.
   const [tick, setTick] = createSignal(0);
   const [ttick, setTtick] = createSignal(0);
   const [note, setNote] = createSignal<Note | null>(null);
@@ -49,14 +47,14 @@ export function Player(props: { app: AppDef; chapter: string }) {
     tick();
     const r = run();
     const i = r.session.current;
-    return i === null ? null : { card: r.cards[i], key: `${r.id}:${r.session.position}`, retry: r.session.isRetry };
+    return i === null ? null : { card: r.cards[i], retry: r.session.isRetry };
   });
 
   const engine = createMemo(() => {
     const e = entry();
     if (!e) return null;
     const plan = typingPlan(e.card, study.state.settings);
-    return plan ? new TypingEngine(plan.blanks, plan.mode, vocab(), props.app.aliases ?? {}) : null;
+    return plan ? new TypingEngine(plan.blanks, plan.mode, vocab()) : null;
   });
 
   const tsnap = createMemo(() => {
@@ -67,22 +65,20 @@ export function Player(props: { app: AppDef; chapter: string }) {
   const progress = createMemo(() => {
     tick();
     const s = run().session;
-    return { pos: s.position, len: s.length, done: s.done };
+    return { pos: s.position, len: s.length };
   });
-
-  /* ---------------------------------------------------------------------- */
-  /* Typing plumbing (plain variables: event handlers own them)             */
-  /* ---------------------------------------------------------------------- */
 
   let composing = false;
   let submitAfterComposition = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let flashTimer: ReturnType<typeof setTimeout> | undefined;
   let bound: TypingEngine | null = null;
-  /** Input state handed from a finished typing card to the next one; null when there is none. */
-  let carry: { raw: string; consumed: number; consumedText: string } | null = null;
+  /** Input handed from a finished typing card to the next one. */
+  let carry: InputState | null = null;
   let locked = false;
   let noteN = 0;
+  /** Card timers can still fire after the player closes. */
+  let disposed = false;
 
   const input = () => answerInput();
   const bump = () => setTtick((n) => n + 1);
@@ -91,7 +87,7 @@ export function Player(props: { app: AppDef; chapter: string }) {
     timer = undefined;
   };
 
-  /** The engine for the card on screen, picking up whatever was typed during the transition. */
+  /** The engine for the card on screen, picking up what was typed during the transition. */
   function bind(): TypingEngine | null {
     const e = engine();
     if (e && e !== bound) {
@@ -144,8 +140,9 @@ export function Player(props: { app: AppDef; chapter: string }) {
   function flashWrong(id: string | null) {
     clearTimeout(flashTimer);
     setWrongFlash(null);
+    if (!id) return;
     requestAnimationFrame(() => {
-      setWrongFlash(id ?? '__dock');
+      setWrongFlash(id);
       flashTimer = setTimeout(() => setWrongFlash(null), 380);
     });
   }
@@ -176,6 +173,7 @@ export function Player(props: { app: AppDef; chapter: string }) {
     const id = e.reveal();
     if (id) {
       const s = e.snapshot().slots[id];
+      track('Reveal answer', { app: props.app.slug, card: entry()?.card.id ?? '' });
       setNote({ text: `정답은 '${s.answer}'. 그대로 입력하세요`, tone: 'info', n: ++noteN });
     }
     bump();
@@ -193,8 +191,9 @@ export function Player(props: { app: AppDef; chapter: string }) {
     }, 520);
   }
 
-  /** Move to the next card. `fromTap`: called inside a user gesture (can open the keyboard). */
+  /** `fromTap`: inside a user gesture, so the keyboard can open for the next card. */
   function advance(perfect: boolean, fromTap: boolean) {
+    if (disposed) return;
     const r = run();
     if (fromTap) syncKeyboard(r, study.state.settings, 'next');
     r.session.complete(perfect);
@@ -202,6 +201,14 @@ export function Player(props: { app: AppDef; chapter: string }) {
     clearTimer();
     if (r.session.done) {
       for (const [chapter, accuracy] of runScores(props.app, r)) study.record(props.app.slug, chapter, accuracy);
+      const res = r.session.result();
+      track('Finish run', {
+        app: props.app.slug,
+        chapter: props.chapter,
+        score: res.total ? Math.round((res.perfect / res.total) * 100) : 0,
+        cards: res.total,
+        seconds: Math.round(res.ms / 1000),
+      });
       setFinishing(true);
       blurAnswerInput();
       const el = input();
@@ -218,10 +225,6 @@ export function Player(props: { app: AppDef; chapter: string }) {
       if (!fromTap) blurAnswerInput();
     }
   }
-
-  /* ---------------------------------------------------------------------- */
-  /* Listeners                                                               */
-  /* ---------------------------------------------------------------------- */
 
   onSettled(() => lockPage());
 
@@ -271,6 +274,7 @@ export function Player(props: { app: AppDef; chapter: string }) {
     }
 
     return () => {
+      disposed = true;
       clearTimer();
       clearTimeout(flashTimer);
       el.removeEventListener('input', onInput);
@@ -301,10 +305,9 @@ export function Player(props: { app: AppDef; chapter: string }) {
     },
   };
 
-  const restart = (cards: CardDef[] | null) => {
-    const r = buildRun(props.app, props.chapter, cards ?? chapterCards(props.app, props.chapter));
+  const restart = (cards?: CardDef[]) => {
+    const r = buildRun(props.app, props.chapter, cards);
     syncKeyboard(r, study.state.settings);
-    bound = null;
     setFinishing(false);
     setRun(r);
     setTick((n) => n + 1);
@@ -319,11 +322,10 @@ export function Player(props: { app: AppDef; chapter: string }) {
     <div
       data-accent={props.app.accent}
       class="fixed inset-x-0 flex flex-col bg-bg"
-      // The status bar's inset has ~12px of empty space under the clock; the top bar sits in it.
+      // The top bar sits in the ~12px of empty status bar inset under the clock.
       style={{ top: 'var(--vv-top)', height: 'var(--vvh)', 'padding-top': 'max(0px, calc(var(--safe-t) - 12px))' }}
     >
       <div class="mx-auto flex min-h-0 w-full max-w-[600px] flex-1 flex-col">
-        {/* Top bar */}
         <div class="flex h-10 shrink-0 items-center gap-3 px-3">
           <button
             type="button"
@@ -349,8 +351,14 @@ export function Player(props: { app: AppDef; chapter: string }) {
               app={props.app}
               chapter={props.chapter}
               run={run()}
-              onRetryMissed={(cards) => restart(cards)}
-              onRestart={() => restart(null)}
+              onRetryMissed={(cards) => {
+                track('Retry missed', { app: props.app.slug, chapter: props.chapter, cards: cards.length });
+                restart(cards);
+              }}
+              onRestart={() => {
+                track('Restart run', { app: props.app.slug, chapter: props.chapter });
+                restart();
+              }}
               onExit={exit}
             />
           }
@@ -371,25 +379,14 @@ export function Player(props: { app: AppDef; chapter: string }) {
               )}
             </Show>
           </TypingContext>
-
         </Show>
       </div>
     </div>
   );
 }
 
-const KIND_TAG: Record<CardDef['kind'], string> = {
-  chart: '빈칸 채우기',
-  mcq: '객관식',
-  type: '주관식',
-  cloze: '빈칸 채우기',
-  flash: '뒤집기 카드',
-};
-
-/** Small colored label above the prompt, like a lesson step name. */
 function CardTag(props: { card: CardDef; retry: boolean }) {
-  const label = () =>
-    props.retry ? '다시 한 번' : props.card.kind === 'chart' && props.card.fill === 'rank' ? '순위' : KIND_TAG[props.card.kind];
+  const label = () => (props.retry ? '다시 한 번' : cardTag(props.card));
   return (
     <div class="kb-hide flex shrink-0 items-center gap-2 px-5 pt-1 pb-2">
       <span
@@ -402,5 +399,3 @@ function CardTag(props: { card: CardDef; retry: boolean }) {
     </div>
   );
 }
-
-export { ALL };

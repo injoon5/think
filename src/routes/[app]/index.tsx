@@ -2,11 +2,14 @@ import { Title } from '@solidjs/meta';
 import { useNavigate, useParams } from '@solidjs/router';
 import { For, Show, createMemo, createSignal, useContext } from 'solid-js';
 import { findApp } from '../../apps/registry';
+import { isRank } from '../../kit/define';
 import { Chart } from '../../kit/charts/Chart';
-import { ALL, prepareRun, selectionKey } from '../../kit/run';
+import { ALL, chapterCards, selectionKey } from '../../kit/run';
 import { StudyContext } from '../../kit/store';
 import { IconBack, IconCheck, IconPlay } from '../../kit/ui/icons';
-import { Segmented } from '../../kit/ui/Segmented';
+import { RankOrderToggle } from '../../kit/ui/RankOrderToggle';
+import { prepareRun } from '../../kit/ui/start';
+import { track } from '../../kit/analytics';
 import { smooth } from '../../kit/ui/smooth';
 import type { AppDef, ChapterDef } from '../../kit';
 import NotFound from '../[...404]';
@@ -24,21 +27,23 @@ export default function AppPage() {
 function AppView(props: { app: AppDef }) {
   const study = useContext(StudyContext)!;
   const navigate = useNavigate();
-  const hasRank = createMemo(() => props.app.chapters.some((c) => c.cards.some((k) => k.kind === 'chart' && k.fill === 'rank')));
-  const total = createMemo(() => props.app.chapters.reduce((n, c) => n + c.cards.length, 0));
+  const hasRank = createMemo(() => props.app.chapters.some((c) => c.cards.some(isRank)));
 
-  // Built inside the tap so the keyboard can open before the first card shows.
   const start = (chapter: string) => {
-    prepareRun(props.app, chapter, study.state.settings);
+    const run = prepareRun(props.app, chapter, study.state.settings);
+    track('Start run', {
+      app: props.app.slug,
+      chapter,
+      mode: chapter === ALL ? 'all' : picking() ? 'picked' : 'chapter',
+      cards: run.cards.length,
+    });
     navigate(`/${props.app.slug}/${chapter}`);
   };
 
-  // Picking several chapters to play as one shuffled run.
   const [picking, setPicking] = createSignal(false);
   const [picked, setPicked] = createSignal<readonly string[]>([]);
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const pickedChapters = () => props.app.chapters.filter((c) => picked().includes(c.id));
-  const pickedCards = () => pickedChapters().reduce((n, c) => n + c.cards.length, 0);
   const stopPicking = () => {
     setPicking(false);
     setPicked([]);
@@ -68,21 +73,13 @@ function AppView(props: { app: AppDef }) {
             <div class="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <span class="text-label font-semibold">순서</span>
               <div class="w-full max-w-[260px] min-[400px]:w-auto min-[400px]:min-w-[230px]">
-                <Segmented
-                  label="순서"
-                  value={study.state.settings.rankOrder}
-                  options={[
-                    { value: 'exact', label: '순서대로' },
-                    { value: 'any', label: '랜덤 순서' },
-                  ]}
-                  onChange={(v) => study.setRankOrder(v)}
-                />
+                <RankOrderToggle />
               </div>
             </div>
           </Show>
-          <div class="mt-6 grid gap-2">
+          <div class="mt-6 grid gap-3">
             <button type="button" class="btn btn-primary w-full" disabled={picking()} onClick={() => start(ALL)}>
-              <IconPlay size={18} /> 카드 {total()}장 모두 풀기
+              <IconPlay size={18} /> 카드 {chapterCards(props.app, ALL).length}장 모두 풀기
             </button>
             <button
               type="button"
@@ -121,7 +118,7 @@ function AppView(props: { app: AppDef }) {
           <div class="mx-auto max-w-[648px]">
             <button type="button" class="btn btn-primary w-full" disabled={!picked().length} onClick={startPicked}>
               <IconPlay size={18} />
-              {picked().length ? `챕터 ${picked().length}개 풀기 (카드 ${pickedCards()}장)` : '챕터를 하나 이상 고르세요'}
+              {picked().length ? `챕터 ${picked().length}개 풀기 (카드 ${chapterCards(props.app, selectionKey(picked())).length}장)` : '챕터를 하나 이상 고르세요'}
             </button>
           </div>
         </div>
@@ -134,7 +131,7 @@ function ChapterRow(props: {
   app: AppDef;
   chapter: ChapterDef;
   index: number;
-  /** Selection mode: a tap toggles the chapter instead of starting it. */
+  /** A tap toggles the chapter instead of starting it. */
   picking: boolean;
   picked: boolean;
   onTap: () => void;
@@ -154,7 +151,7 @@ function ChapterRow(props: {
         aria-pressed={props.picking ? (props.picked ? 'true' : 'false') : undefined}
         onClick={() => props.onTap()}
       >
-        {/* Concentric with the row: 24px outer radius minus 12px padding and the 1px border. */}
+        {/* 24px row radius minus 12px padding and the 1px border. */}
         <div
           ref={smooth(11)}
           class={['grid size-16 shrink-0 place-items-center overflow-hidden rounded-[11px]', props.picked ? 'bg-surface' : 'bg-accent-soft']}
@@ -169,7 +166,7 @@ function ChapterRow(props: {
         </div>
         <div class="min-w-0 flex-1">
           <p class="text-title leading-snug font-bold text-balance">{props.chapter.title}</p>
-          <p class="mt-0.5 line-clamp-2 text-label leading-snug text-muted">{props.chapter.description ?? `카드 ${props.chapter.cards.length}장`}</p>
+          <p class="mt-0.5 line-clamp-2 text-label leading-snug text-pretty text-muted">{props.chapter.description ?? `카드 ${props.chapter.cards.length}장`}</p>
         </div>
         <Show
           when={!props.picking}

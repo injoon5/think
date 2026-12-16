@@ -7,7 +7,6 @@ import type { CardViewProps } from './index';
 
 /** Pick one. Wrong picks shake and lock; the right pick advances. Keys 1–9 work on desktop. */
 export function McqCardView(props: CardViewProps<McqCard>) {
-  // Shuffle once per mount (each time the card is shown).
   const order = createMemo(() => shuffle(props.card.options.map((_, i) => i)));
   const [wrong, setWrong] = createSignal<number[]>([]);
   const [shaking, setShaking] = createSignal<number | null>(null);
@@ -43,7 +42,7 @@ export function McqCardView(props: CardViewProps<McqCard>) {
 
   return (
     <>
-      <CardHeader prompt={props.card.prompt} hint={props.card.hint} />
+      <CardHeader prompt={props.card.prompt} hint={props.card.hint ?? '보기에서 고르세요'} />
       <Show when={props.card.chart}>
         {(chart) => (
           <Visual class="mb-3">
@@ -51,7 +50,7 @@ export function McqCardView(props: CardViewProps<McqCard>) {
           </Visual>
         )}
       </Show>
-      <div class={['grid shrink-0 gap-2.5 px-4 pb-[max(16px,var(--safe-b))]', props.card.chart ? 'grid-cols-2' : 'mt-auto grid-cols-1 sm:grid-cols-2']}>
+      <div class={['grid shrink-0 gap-3 px-4 pb-[max(16px,var(--safe-b))]', props.card.chart ? 'grid-cols-2' : 'mt-auto grid-cols-1 sm:grid-cols-2']}>
         <For each={order()}>
           {(i, n) => {
             const state = () =>

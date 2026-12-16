@@ -1,14 +1,14 @@
 /**
- * One <input> for the whole app.
- *
- * Mobile browsers only open the keyboard when focus() runs inside a user gesture,
- * and close it as soon as the focused input unmounts. So the answer input lives
- * in the app shell and never unmounts: a tap on "시작" focuses it, then every card
- * in the session reads from the same element and the keyboard stays open.
+ * One <input> for the whole app. Phones open the keyboard only when focus()
+ * runs inside a tap, and close it when the focused input unmounts, so this
+ * input lives in the app shell and every card reads from it.
  */
 import { createSignal, onSettled } from 'solid-js';
 
 let el: HTMLInputElement | undefined;
+
+/** Viewport loss beyond this means a keyboard, not browser chrome (px). */
+const KB_MIN = 120;
 
 /** True while a phone keyboard covers part of the screen. */
 const [keyboardOpen, setKeyboardOpen] = createSignal(false);
@@ -27,8 +27,7 @@ export function focusAnswerInput() {
   if (document.activeElement !== el) el.focus({ preventScroll: true });
 }
 
-/** True when a touch keyboard is (probably) the input method. */
-export function isTouch(): boolean {
+function isTouch(): boolean {
   return typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 }
 
@@ -36,11 +35,7 @@ export function blurAnswerInput() {
   if (el && document.activeElement === el) el.blur();
 }
 
-export function clearAnswerInput() {
-  if (el) el.value = '';
-}
-
-/** Rendered once by App. Visually hidden but focusable (not display:none). */
+/** Rendered once by App. Hidden but focusable. */
 export function AnswerInput() {
   onSettled(() => {
     // iOS scrolls the page to reveal a focused input; keep the page still.
@@ -51,7 +46,6 @@ export function AnswerInput() {
   return (
     <input
       ref={(node) => (el = node)}
-      id="answer-input"
       aria-label="정답 입력"
       type="text"
       inputmode="text"
@@ -131,7 +125,7 @@ export function ViewportSync() {
     const apply = (h: number, top: number) => {
       root.style.setProperty('--vvh', `${Math.round(h)}px`);
       root.style.setProperty('--vv-top', `${Math.round(top)}px`);
-      const open = tallest - h > 120;
+      const open = tallest - h > KB_MIN;
       root.style.setProperty('--kb', open ? `${Math.round(tallest - h)}px` : '0px');
       root.toggleAttribute('data-keyboard', open);
       setKeyboardOpen(open);
@@ -145,7 +139,7 @@ export function ViewportSync() {
         seen = 0;
       }
       tallest = Math.max(tallest, h, window.innerHeight);
-      if (tallest - h > 120) seen = tallest - h;
+      if (tallest - h > KB_MIN) seen = tallest - h;
       apply(h, vv ? vv.offsetTop : 0);
     };
     const onFocusIn = (e: FocusEvent) => {

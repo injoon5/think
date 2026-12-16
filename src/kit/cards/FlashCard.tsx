@@ -83,7 +83,7 @@ export function FlashCardView(props: CardViewProps<FlashCard>) {
           <p class="absolute bottom-5 text-caption text-muted">탭해서 뒤집으세요</p>
         </Show>
       </div>
-      <div class="mt-3 grid shrink-0 grid-cols-2 gap-2">
+      <div class="mt-4 grid shrink-0 grid-cols-2 gap-3">
         <Show
           when={flipped()}
           fallback={

@@ -1,6 +1,7 @@
 import { Title } from '@solidjs/meta';
 import { For, Show, useContext } from 'solid-js';
 import { apps } from '../apps/registry';
+import { ALL, chapterCards } from '../kit/run';
 import { Chart } from '../kit/charts/Chart';
 import { StudyContext } from '../kit/store';
 import type { AppDef } from '../kit';
@@ -26,7 +27,6 @@ export default function Home() {
 
 function AppTile(props: { app: AppDef }) {
   const study = useContext(StudyContext)!;
-  const cards = () => props.app.chapters.reduce((n, c) => n + c.cards.length, 0);
   const done = () => {
     const p = study.state.progress[props.app.slug] ?? {};
     return props.app.chapters.filter((c) => (p[c.id]?.best ?? 0) >= 0.8).length;
@@ -40,7 +40,7 @@ function AppTile(props: { app: AppDef }) {
       class="panel pressable flex h-full min-h-48 flex-col rounded-[28px] p-4 outline-offset-4"
     >
       <div class="flex items-center gap-4">
-        {/* Concentric with the tile: 28px outer radius minus 16px padding and the 1px border. */}
+        {/* 28px tile radius minus 16px padding and the 1px border. */}
         <div ref={smooth(11)} class="grid size-16 shrink-0 place-items-center rounded-[11px] bg-accent-soft">
           <Show when={props.app.preview} fallback={<span class="text-[24px] font-bold text-accent-text">{props.app.title[0]}</span>}>
             {(spec) => (
@@ -63,7 +63,7 @@ function AppTile(props: { app: AppDef }) {
       <div class="mt-auto pt-5">
         <div class="flex items-center justify-between text-caption font-medium text-muted tnum">
           <span>
-            챕터 {props.app.chapters.length}개, 카드 {cards()}장
+            챕터 {props.app.chapters.length}개, 카드 {chapterCards(props.app, ALL).length}장
           </span>
           <span>
             {done()} / {props.app.chapters.length} 완료

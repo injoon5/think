@@ -1,7 +1,4 @@
-/**
- * /preview/<app>: every card of an app on one page, with blanks shown empty or
- * filled. Use it to check chart layouts and label collisions after editing content.
- */
+/** /preview/<app>: every card of an app at once, blanks empty or filled, for checking chart layouts. */
 import { Title } from '@solidjs/meta';
 import { useParams } from '@solidjs/router';
 import { For, Show, createMemo, createSignal, useContext } from 'solid-js';
@@ -11,8 +8,9 @@ import { Vocab } from '../../kit/answers';
 import { cardView, typingPlan } from '../../kit/cards';
 import { StudyContext } from '../../kit/store';
 import { TypingEngine, type TypingSnapshot } from '../../kit/typing';
+import { RankOrderToggle } from '../../kit/ui/RankOrderToggle';
 import { Segmented } from '../../kit/ui/Segmented';
-import { TypingContext } from '../../kit/ui/Slot';
+import { TypingContext, staticTyping } from '../../kit/ui/Slot';
 import type { CardDef, StudySettings } from '../../kit';
 import NotFound from '../[...404]';
 
@@ -40,15 +38,7 @@ export default function Preview() {
                 ]}
                 onChange={setMode}
               />
-              <Segmented
-                label="순서"
-                value={study.state.settings.rankOrder}
-                options={[
-                  { value: 'exact', label: '순서대로' },
-                  { value: 'any', label: '랜덤 순서' },
-                ]}
-                onChange={(v) => study.setRankOrder(v)}
-              />
+              <RankOrderToggle />
             </div>
           </div>
           <For each={a().chapters}>
@@ -82,7 +72,7 @@ function PreviewCard(props: { card: CardDef; settings: StudySettings; filled: bo
   return (
     <div class="flex h-[560px] flex-col overflow-hidden rounded-[28px] bg-bg pt-4 outline outline-line">
       <p class="px-5 pb-1 text-[11px] text-faint">{props.card.id}</p>
-      <TypingContext value={{ snap, wrongFlash: () => null, activate: () => {}, note: () => null, reveal: () => {}, canReveal: () => false }}>
+      <TypingContext value={staticTyping(snap)}>
         <Dynamic component={cardView(props.card)} card={props.card} settings={props.settings} done={() => {}} prepareNext={() => {}} />
       </TypingContext>
     </div>

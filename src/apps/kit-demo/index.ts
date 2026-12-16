@@ -2,7 +2,7 @@
  * Reference app showing every card kind. `draft: true` keeps it out of production;
  * it appears on the home screen in `pnpm dev` only. Copy from here when building a new app.
  */
-import { card, chapter, defineApp, donut } from '../../kit';
+import { card, defineApp, donut } from '../../kit';
 
 export default defineApp({
   slug: 'kit-demo',
@@ -14,7 +14,7 @@ export default defineApp({
   order: 99,
   preview: donut(undefined, [['A', 50], ['B', 30], ['기타', 20]]),
   chapters: [
-    chapter({
+    {
       id: 'all-kinds',
       title: '모든 카드',
       shuffle: false,
@@ -36,6 +36,6 @@ export default defineApp({
         }),
         card.flash({ prompt: '천연가스 소비가 빠르게 늘어난 까닭은?', back: '냉동 액화 기술의 발달', detail: '운반과 사용이 편리해짐' }),
       ],
-    }),
+    },
   ],
 });
