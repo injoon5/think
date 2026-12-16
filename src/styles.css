@@ -270,7 +270,6 @@ html:not([data-keyboard]) .safe-bottom {
   from {
     opacity: 0;
     transform: translateY(12px);
-    filter: blur(4px);
   }
 }
 /* A short text swap (the note above the answer field): moves 4px, not 12. */
@@ -284,7 +283,6 @@ html:not([data-keyboard]) .safe-bottom {
   from {
     opacity: 0;
     transform: translateX(28px);
-    filter: blur(2px);
   }
 }
 @keyframes shake {
@@ -322,10 +320,9 @@ html:not([data-keyboard]) .safe-bottom {
 }
 
 /*
- * `backwards`, not `both`: a finished entrance must leave no transform or
- * filter behind. Otherwise Safari keeps the element on its own layer, whose
- * bounds clip the 4px lips (box-shadow) of the buttons at its bottom edge
- * whenever something inside repaints, such as a button being pressed.
+ * No filter (blur) in entrances: while an ancestor has one, Safari clips each
+ * button's 4px lip (box-shadow) to the button's box. `backwards`, not `both`,
+ * so a finished entrance leaves no transform or layer behind either.
  */
 .enter-up {
   animation: enter-up 300ms var(--ease-out) backwards;
