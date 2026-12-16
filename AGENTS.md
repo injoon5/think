@@ -14,7 +14,7 @@ on Cloudflare Workers. No accounts: progress lives in localStorage.
 | `pnpm lint`      | oxlint (Solid 2 rules).                                              |
 | `pnpm fonts`     | Re-subset the Allo KR font to the characters used in `src/`.         |
 | `pnpm build`     | `pnpm fonts` then `vite build` (output in `dist/client`).            |
-| `pnpm deploy`    | Build and `wrangler deploy` (config in `wrangler.jsonc`).            |
+| `pnpm run deploy` | Build and `wrangler deploy` (config in `wrangler.jsonc`). Plain `pnpm deploy` is pnpm's own command. |
 
 Open `/preview/<slug>` in dev to see every card of an app at once, with
 blanks empty or filled. Check new charts there for label overlaps.
